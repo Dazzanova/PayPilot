@@ -7,7 +7,7 @@ import { prisma } from '../../lib/prisma';
 import { errorHandler } from '../../middleware/errorHandler';
 import { AuthenticatedRequest } from '../../types/auth';
 import { createAttendanceRouter } from './attendance.routes';
-import { todayInTimeZone } from '../../lib/timezone';
+import { formatDateTimeInTimeZone, todayInTimeZone } from '../../lib/timezone';
 
 const dbIntegration = process.env.RUN_DB_INTEGRATION === '1';
 const describeDb = dbIntegration ? describe : describe.skip;
@@ -21,6 +21,7 @@ const orgD = 'a1b2c3d4-0002-4a1b-8c2d-000000000002';
 const userHrC = 'a1b2c3d4-0001-4a1b-8c2d-000000000011';
 const userEmployeeC1 = 'a1b2c3d4-0001-4a1b-8c2d-000000000012';
 const userEmployeeC2 = 'a1b2c3d4-0001-4a1b-8c2d-000000000013';
+const userNoEmployeeC = 'a1b2c3d4-0001-4a1b-8c2d-000000000014';
 const userHrD = 'a1b2c3d4-0002-4a1b-8c2d-000000000021';
 const userEmployeeD1 = 'a1b2c3d4-0002-4a1b-8c2d-000000000022';
 
@@ -156,6 +157,7 @@ before(async () => {
     { id: userHrC, organizationId: orgC, role: UserRole.HR_MANAGER, email: 'geo-hr-c@example.com' },
     { id: userEmployeeC1, organizationId: orgC, role: UserRole.EMPLOYEE, email: 'geo-employee-c1@example.com' },
     { id: userEmployeeC2, organizationId: orgC, role: UserRole.EMPLOYEE, email: 'geo-employee-c2@example.com' },
+    { id: userNoEmployeeC, organizationId: orgC, role: UserRole.EMPLOYEE, email: 'geo-no-employee-c@example.com' },
     { id: userHrD, organizationId: orgD, role: UserRole.HR_MANAGER, email: 'geo-hr-d@example.com' },
     { id: userEmployeeD1, organizationId: orgD, role: UserRole.EMPLOYEE, email: 'geo-employee-d1@example.com' },
   ];
@@ -458,5 +460,66 @@ describeDb('Attendance geofence, device, and timesheet integration', () => {
     assert.ok(
       flagged.body.data.records.some((record: any) => record.geofenceStatus === 'OUTSIDE')
     );
+  });
+
+  it('exports a timesheet CSV for HR with organization-timezone times', async () => {
+    const exported = await api('/api/attendance/timesheet?from=2026-11-01&to=2026-11-30', {
+      user: userHrC,
+    });
+    assert.equal(exported.status, 200, exported.text);
+    assert.match(exported.headers.get('content-type') ?? '', /text\/csv/);
+    assert.match(
+      exported.headers.get('content-disposition') ?? '',
+      /timesheet-2026-11-01-2026-11-30\.csv/
+    );
+
+    const lines = exported.text.trimEnd().split('\r\n');
+    assert.equal(
+      lines[0],
+      '"employee_number","employee_name","department","work_date","status","check_in","check_out","hours_worked","office","geofence_status","new_device","device_label","notes"'
+    );
+    assert.ok(exported.text.includes('"GEO-1001"'));
+    assert.ok(exported.text.includes('"Mumbai HQ"'));
+
+    const records = await api('/api/attendance?workDate=2026-11-02', { user: userHrC });
+    const record = records.body.data.records.find(
+      (candidate: any) => candidate.employeeNumber === 'GEO-1001'
+    );
+    assert.ok(record?.checkInTime, 'expected a clock-in time for GEO-1001');
+    const expected = formatDateTimeInTimeZone(
+      new Date(record.checkInTime),
+      'Asia/Kolkata'
+    );
+    assert.ok(exported.text.includes(`"${expected}"`));
+  });
+
+  it('scopes timesheet exports to the caller for non-HR users', async () => {
+    const employeeExport = await api(
+      `/api/attendance/timesheet?from=2026-11-01&to=2026-11-30&employeeId=${employeeC2}`,
+      { user: userEmployeeC1 }
+    );
+    assert.equal(employeeExport.status, 200, employeeExport.text);
+    assert.ok(employeeExport.text.includes('"GEO-1001"'));
+    assert.ok(!employeeExport.text.includes('"GEO-1002"'));
+
+    const noEmployee = await api('/api/attendance/timesheet?from=2026-11-01&to=2026-11-30', {
+      user: userNoEmployeeC,
+    });
+    assert.equal(noEmployee.status, 200, noEmployee.text);
+    assert.equal(noEmployee.text.trimEnd().split('\r\n').length, 1);
+  });
+
+  it('isolates timesheet exports by tenant and rejects oversized ranges', async () => {
+    const orgDExport = await api('/api/attendance/timesheet?from=2026-11-01&to=2026-11-30', {
+      user: userHrD,
+    });
+    assert.equal(orgDExport.status, 200, orgDExport.text);
+    assert.equal(orgDExport.text.trimEnd().split('\r\n').length, 1);
+
+    const tooWide = await api('/api/attendance/timesheet?from=2026-01-01&to=2026-06-01', {
+      user: userHrC,
+    });
+    assert.equal(tooWide.status, 400);
+    assert.equal(tooWide.body.error.code, 'VALIDATION_ERROR');
   });
 });

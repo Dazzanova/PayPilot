@@ -13,6 +13,7 @@ import {
   attendanceOfficeUpdateSchema,
   attendancePunchSchema,
   attendanceSettingsUpdateSchema,
+  attendanceTimesheetQuerySchema,
   attendanceUpsertSchema,
 } from './attendance.schema';
 import {
@@ -23,7 +24,8 @@ import {
   updateAttendanceSettings,
   updateOffice,
 } from './attendance.offices.service';
-import { listAttendance, punchAttendance, upsertAttendance } from './attendance.service';
+import { buildTimesheetCsv } from './attendance.csv';
+import { buildTimesheetExport, listAttendance, punchAttendance, upsertAttendance } from './attendance.service';
 
 const HR_ROLES = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR_MANAGER] as const;
 const ALL_ROLES = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.MANAGER, UserRole.EMPLOYEE] as const;
@@ -168,6 +170,48 @@ export function createAttendanceRouter(authMiddleware: RequestHandler = requireA
         input.officeLocationId
       );
       return { body: { success: true, data: result } };
+    })
+  );
+
+  router.get(
+    '/timesheet',
+    requireRole(...ALL_ROLES),
+    tenantRouteHandler(async (req, tx) => {
+      const { organizationId, userId, role, timezone } = actor(req);
+      const query = parse(attendanceTimesheetQuerySchema, req.query);
+
+      let employeeId = query.employeeId;
+      if (!isHr(role)) {
+        const employee = await tx.employee.findFirst({
+          where: { organizationId, userId },
+          select: { id: true },
+        });
+        if (!employee) {
+          return {
+            file: {
+              content: buildTimesheetCsv([]),
+              contentType: 'text/csv; charset=utf-8',
+              filename: `timesheet-${query.from}-${query.to}.csv`,
+            },
+          };
+        }
+        employeeId = employee.id;
+      }
+
+      const file = await buildTimesheetExport(
+        tx,
+        organizationId,
+        timezone,
+        query,
+        employeeId
+      );
+      return {
+        file: {
+          content: file.content,
+          contentType: 'text/csv; charset=utf-8',
+          filename: file.filename,
+        },
+      };
     })
   );
 
