@@ -206,8 +206,21 @@ matching the existing tables:
 - `office_locations_migrator_all` with `USING (true) WITH CHECK (true)`.
 - `GRANT SELECT, INSERT, UPDATE, DELETE ON public.office_locations TO paypilot_app;`
 
-No new grants are needed on `attendance_records`, `employees`, or
-`organizations` because the table-level grants already cover new columns.
+No new grants are needed on `attendance_records` or `employees` because the
+table-level grants already cover new columns.
+
+`organizations` is deliberately read-only for the runtime role, and an existing
+RLS test asserts that tenants cannot edit their organization record. To keep
+that guarantee while allowing the geofence toggle:
+
+- `REVOKE UPDATE ON public.organizations FROM paypilot_app`.
+- `GRANT UPDATE (geofence_enabled, updated_at) ON public.organizations TO paypilot_app`.
+- Add `organizations_app_update_geofence` with
+  `USING (id = public.paypilot_current_organization_id())` and the matching
+  `WITH CHECK`.
+
+This lets `PATCH /attendance/settings` change only the flag (and Prisma's
+automatic `updated_at`) while any other tenant update remains denied.
 
 ## 7. Punch and geofence rules
 
@@ -557,6 +570,9 @@ New migration `prisma/migrations/20261114120000_attendance_geo_device/`:
    - `is_new_device = false`
 6. Enable/force RLS on `office_locations`, add app and migrator policies, and
    grant table privileges to `paypilot_app`.
+7. Revoke table-level UPDATE on `organizations` from `paypilot_app`, grant
+   column-level UPDATE on `geofence_enabled` and `updated_at`, and add the
+   `organizations_app_update_geofence` policy.
 
 Existing attendance rows are not rewritten. Existing clients that omit
 `location` and `device` behave exactly as before. Organizations with
