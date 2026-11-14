@@ -307,4 +307,156 @@ describeDb('Attendance geofence, device, and timesheet integration', () => {
     assert.equal(crossTenant.status, 404);
     assert.equal(crossTenant.body.error.code, 'EMPLOYEE_NOT_FOUND');
   });
+
+  it('records an inside punch with device metadata and flags a new device', async () => {
+    await api('/api/attendance/settings', {
+      method: 'PATCH',
+      user: userHrC,
+      body: { geofenceEnabled: true },
+    });
+
+    const clockIn = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC1,
+      body: {
+        action: 'in',
+        workDate: '2026-11-02',
+        location: { latitude: 19.07609, longitude: 72.877426, accuracyMeters: 10 },
+        device: { id: 'device-c1-0001', label: 'Linux · Desktop' },
+      },
+    });
+    assert.equal(clockIn.status, 200, clockIn.text);
+    assert.equal(clockIn.body.data.record.geofenceStatus, 'INSIDE');
+    assert.equal(clockIn.body.data.record.officeName, 'Mumbai HQ');
+    assert.equal(clockIn.body.data.record.isNewDevice, true);
+    assert.equal(clockIn.body.data.record.deviceLabel, 'Linux · Desktop');
+
+    const clockOut = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC1,
+      body: {
+        action: 'out',
+        workDate: '2026-11-02',
+        location: { latitude: 19.07609, longitude: 72.877426, accuracyMeters: 12 },
+        device: { id: 'device-c1-0001', label: 'Linux · Desktop' },
+      },
+    });
+    assert.equal(clockOut.status, 200, clockOut.text);
+    assert.equal(clockOut.body.data.record.checkOutGeofenceStatus, 'INSIDE');
+    assert.equal(clockOut.body.data.record.isNewDevice, true);
+  });
+
+  it('rejects outside, missing, and inaccurate locations when enforcement is on', async () => {
+    await api('/api/attendance/settings', {
+      method: 'PATCH',
+      user: userHrC,
+      body: { geofenceEnabled: true },
+    });
+
+    const outside = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC2,
+      body: {
+        action: 'in',
+        workDate: '2026-11-03',
+        location: { latitude: 0, longitude: 0, accuracyMeters: 10 },
+        device: { id: 'device-c2-0001' },
+      },
+    });
+    assert.equal(outside.status, 422);
+    assert.equal(outside.body.error.code, 'OUTSIDE_GEOFENCE');
+    assert.match(outside.body.error.message, /Mumbai HQ/);
+
+    const missing = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC1,
+      body: { action: 'in', workDate: '2026-11-04' },
+    });
+    assert.equal(missing.status, 422);
+    assert.equal(missing.body.error.code, 'LOCATION_REQUIRED');
+
+    const inaccurate = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC1,
+      body: {
+        action: 'in',
+        workDate: '2026-11-04',
+        location: { latitude: 19.07609, longitude: 72.877426, accuracyMeters: 500 },
+      },
+    });
+    assert.equal(inaccurate.status, 422);
+    assert.equal(inaccurate.body.error.code, 'LOCATION_ACCURACY_TOO_LOW');
+  });
+
+  it('accepts an outside punch and records it when enforcement is off', async () => {
+    await api('/api/attendance/settings', {
+      method: 'PATCH',
+      user: userHrC,
+      body: { geofenceEnabled: false },
+    });
+
+    const accepted = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC2,
+      body: {
+        action: 'in',
+        workDate: '2026-11-03',
+        location: { latitude: 0, longitude: 0, accuracyMeters: 10 },
+        device: { id: 'device-c2-0001' },
+      },
+    });
+    assert.equal(accepted.status, 200, accepted.text);
+    assert.equal(accepted.body.data.record.geofenceStatus, 'OUTSIDE');
+    assert.equal(accepted.body.data.record.isNewDevice, true);
+  });
+
+  it('does not flag a device the employee has already used', async () => {
+    await api('/api/attendance/settings', {
+      method: 'PATCH',
+      user: userHrC,
+      body: { geofenceEnabled: true },
+    });
+
+    const recognized = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC1,
+      body: {
+        action: 'in',
+        workDate: '2026-11-05',
+        location: { latitude: 19.07609, longitude: 72.877426, accuracyMeters: 10 },
+        device: { id: 'device-c1-0001', label: 'Linux · Desktop' },
+      },
+    });
+    assert.equal(recognized.status, 200, recognized.text);
+    assert.equal(recognized.body.data.record.isNewDevice, false);
+  });
+
+  it('defaults the work date to today in the organization timezone', async () => {
+    const before = todayInTimeZone('Asia/Kolkata');
+    const punch = await api('/api/attendance/punch', {
+      method: 'POST',
+      user: userEmployeeC1,
+      body: {
+        action: 'in',
+        location: { latitude: 19.07609, longitude: 72.877426, accuracyMeters: 10 },
+        device: { id: 'device-c1-0001' },
+      },
+    });
+    const after = todayInTimeZone('Asia/Kolkata');
+
+    assert.equal(punch.status, 200, punch.text);
+    assert.ok(
+      punch.body.data.record.workDate === before || punch.body.data.record.workDate === after,
+      `unexpected work date ${punch.body.data.record.workDate}`
+    );
+  });
+
+  it('filters flagged attendance records', async () => {
+    const flagged = await api('/api/attendance?flaggedOnly=true', { user: userHrC });
+    assert.equal(flagged.status, 200, flagged.text);
+    assert.ok(flagged.body.data.records.some((record: any) => record.isNewDevice === true));
+    assert.ok(
+      flagged.body.data.records.some((record: any) => record.geofenceStatus === 'OUTSIDE')
+    );
+  });
 });

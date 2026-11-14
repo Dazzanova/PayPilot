@@ -75,9 +75,12 @@ export function createAttendanceRouter(authMiddleware: RequestHandler = requireA
     '/punch',
     requireRole(...ALL_ROLES),
     tenantRouteHandler(async (req, tx) => {
-      const { organizationId, userId } = actor(req);
+      const { organizationId, userId, timezone } = actor(req);
       const input = parse(attendancePunchSchema, req.body);
-      const record = await punchAttendance(tx, organizationId, userId, input);
+      const record = await punchAttendance(tx, organizationId, userId, input, {
+        timezone,
+        userAgent: req.header('user-agent') ?? null,
+      });
       onRequestSuccess(req, () =>
         attendancePunchesTotal.inc({ action: input.action })
       );
