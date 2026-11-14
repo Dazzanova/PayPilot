@@ -232,6 +232,7 @@ export interface EmployeeDto {
   esiApplicable: boolean;
   departmentId: string | null;
   departmentName: string | null;
+  officeLocationId: string | null;
   userId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -376,6 +377,8 @@ export interface PayrollImportFindingsResult {
   pagination: Pagination;
 }
 
+export type GeofenceStatus = 'NOT_APPLICABLE' | 'INSIDE' | 'OUTSIDE';
+
 export interface AttendanceRecordDto {
   id: string;
   employeeId: string;
@@ -387,6 +390,39 @@ export interface AttendanceRecordDto {
   checkInTime: string | null;
   checkOutTime: string | null;
   notes: string | null;
+  officeName: string | null;
+  geofenceStatus: GeofenceStatus;
+  checkOutGeofenceStatus: GeofenceStatus;
+  isNewDevice: boolean;
+  deviceLabel: string | null;
+}
+
+export interface OfficeLocationDto {
+  id: string;
+  name: string;
+  latitude: string;
+  longitude: string;
+  radiusMeters: number;
+  isActive: boolean;
+  assignedEmployees: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendanceSettingsDto {
+  geofenceEnabled: boolean;
+  timezone: string;
+}
+
+export interface PunchLocationInput {
+  latitude: number;
+  longitude: number;
+  accuracyMeters?: number | null;
+}
+
+export interface PunchDeviceInput {
+  id: string;
+  label?: string | null;
 }
 
 export interface AttendanceListResult {
