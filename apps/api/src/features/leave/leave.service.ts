@@ -6,9 +6,20 @@ import type { LeaveCreateInput, LeaveListQuery, LeaveReviewInput } from './leave
 type Tx = Prisma.TransactionClient;
 const INCLUDE = {
   employee: {
-    select: { firstName: true, lastName: true, employeeNumber: true, department: { select: { name: true } } },
+    select: {
+      firstName: true,
+      lastName: true,
+      employeeNumber: true,
+      userId: true,
+      department: { select: { name: true } },
+    },
   },
   reviewedBy: { select: { email: true } },
+  cancelledBy: { select: { email: true } },
+  approvalSteps: {
+    orderBy: { sequence: 'asc' as const },
+    include: { approver: { select: { email: true } } },
+  },
 } as const;
 
 function dateValue(value: string): Date {
@@ -49,7 +60,7 @@ export async function listLeaveRequests(tx: Tx, organizationId: string, query: L
 
   const counts = new Map(grouped.map((row) => [row.status, row._count._all]));
   return {
-    requests: requests.map(toLeaveDto),
+    requests: requests.map((row) => toLeaveDto(row)),
     pagination: pagination(query.page, query.pageSize, total),
     summary: {
       pending: counts.get(LeaveStatus.PENDING) ?? 0,
