@@ -1,7 +1,10 @@
 import { EmployeeStatus, EmploymentType, Prisma } from '@prisma/client';
 
-export type EmployeeWithDepartment = Prisma.EmployeeGetPayload<{
-  include: { department: true };
+export type EmployeeWithRelations = Prisma.EmployeeGetPayload<{
+  include: {
+    department: true;
+    manager: { select: { firstName: true; lastName: true; employeeNumber: true } };
+  };
 }>;
 
 export interface EmployeeDto {
@@ -21,13 +24,15 @@ export interface EmployeeDto {
   esiApplicable: boolean;
   departmentId: string | null;
   departmentName: string | null;
+  managerId: string | null;
+  managerName: string | null;
   officeLocationId: string | null;
   userId: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export function toEmployeeDto(employee: EmployeeWithDepartment): EmployeeDto {
+export function toEmployeeDto(employee: EmployeeWithRelations): EmployeeDto {
   return {
     id: employee.id,
     employeeNumber: employee.employeeNumber,
@@ -45,6 +50,10 @@ export function toEmployeeDto(employee: EmployeeWithDepartment): EmployeeDto {
     esiApplicable: employee.esiApplicable,
     departmentId: employee.departmentId,
     departmentName: employee.department?.name ?? null,
+    managerId: employee.managerId,
+    managerName: employee.manager
+      ? `${employee.manager.firstName} ${employee.manager.lastName}`
+      : null,
     officeLocationId: employee.officeLocationId,
     userId: employee.userId,
     createdAt: employee.createdAt.toISOString(),

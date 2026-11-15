@@ -6,9 +6,12 @@ import {
   EmployeeListQuery,
   EmployeeUpdateInput,
 } from './employees.schema';
-import { EmployeeWithDepartment, toEmployeeDto } from './employees.dto';
+import { EmployeeWithRelations, toEmployeeDto } from './employees.dto';
 
-const DEPARTMENT_INCLUDE = { department: true } as const;
+const EMPLOYEE_INCLUDE = {
+  department: true,
+  manager: { select: { firstName: true, lastName: true, employeeNumber: true } },
+} as const;
 
 type Tx = Prisma.TransactionClient;
 
@@ -61,10 +64,10 @@ async function requireEmployee(
   tx: Tx,
   organizationId: string,
   employeeId: string
-): Promise<EmployeeWithDepartment> {
+): Promise<EmployeeWithRelations> {
   const employee = await tx.employee.findFirst({
     where: { id: employeeId, organizationId },
-    include: DEPARTMENT_INCLUDE,
+    include: EMPLOYEE_INCLUDE,
   });
 
   if (!employee) {
@@ -110,6 +113,34 @@ async function assertDepartment(
 
   if (!department) {
     throw new HttpError(400, 'INVALID_DEPARTMENT', 'Department does not exist in this organization');
+  }
+}
+
+async function assertManager(
+  tx: Tx,
+  organizationId: string,
+  employeeId: string | null,
+  managerId: string | null | undefined
+): Promise<void> {
+  if (managerId === undefined || managerId === null) {
+    return;
+  }
+
+  if (employeeId && managerId === employeeId) {
+    throw new HttpError(400, 'INVALID_MANAGER', 'An employee cannot manage themselves');
+  }
+
+  const manager = await tx.employee.findFirst({
+    where: { id: managerId, organizationId },
+    select: { id: true, managerId: true },
+  });
+
+  if (!manager) {
+    throw new HttpError(400, 'INVALID_MANAGER', 'Manager does not exist in this organization');
+  }
+
+  if (employeeId && manager.managerId === employeeId) {
+    throw new HttpError(400, 'INVALID_MANAGER', 'Reporting lines cannot form a cycle');
   }
 }
 
@@ -208,7 +239,7 @@ export async function listEmployees(
     tx.employee.count({ where }),
     tx.employee.findMany({
       where,
-      include: DEPARTMENT_INCLUDE,
+      include: EMPLOYEE_INCLUDE,
       orderBy,
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
@@ -254,6 +285,7 @@ export async function createEmployee(
   input: EmployeeCreateInput
 ) {
   await assertDepartment(tx, organizationId, input.departmentId);
+  await assertManager(tx, organizationId, null, input.managerId);
 
   const employeeNumber = await allocateEmployeeNumber(tx, organizationId);
 
@@ -261,7 +293,7 @@ export async function createEmployee(
   // detect the email conflict up front while the advisory lock is still held.
   await assertEmailAvailable(tx, organizationId, input.email);
 
-  let employee: EmployeeWithDepartment;
+  let employee: EmployeeWithRelations;
 
   try {
     employee = await tx.employee.create({
@@ -280,8 +312,9 @@ export async function createEmployee(
         pfApplicable: input.pfApplicable,
         esiApplicable: input.esiApplicable,
         departmentId: input.departmentId ?? null,
+        managerId: input.managerId ?? null,
       },
-      include: DEPARTMENT_INCLUDE,
+      include: EMPLOYEE_INCLUDE,
     });
   } catch (error) {
     // The email pre-check ran while the tenant advisory lock was held, so an
@@ -331,6 +364,10 @@ export async function updateEmployee(
 
   if (input.departmentId !== undefined) {
     await assertDepartment(tx, organizationId, input.departmentId);
+  }
+
+  if (input.managerId !== undefined) {
+    await assertManager(tx, organizationId, employeeId, input.managerId);
   }
 
   const data: Prisma.EmployeeUpdateInput = {};
@@ -401,18 +438,24 @@ export async function updateEmployee(
       : { disconnect: true };
     changedFields.push('departmentId');
   }
+  if (input.managerId !== undefined && input.managerId !== existing.managerId) {
+    data.manager = input.managerId
+      ? { connect: { id: input.managerId } }
+      : { disconnect: true };
+    changedFields.push('managerId');
+  }
 
   if (changedFields.length === 0) {
     return toEmployeeDto(existing);
   }
 
-  let employee: EmployeeWithDepartment;
+  let employee: EmployeeWithRelations;
 
   try {
     employee = await tx.employee.update({
       where: { id: employeeId, organizationId },
       data,
-      include: DEPARTMENT_INCLUDE,
+      include: EMPLOYEE_INCLUDE,
     });
   } catch (error) {
     // Employee numbers never change on update, so an unidentifiable P2002
@@ -449,7 +492,7 @@ export async function changeEmployeeStatus(
   organizationId: string,
   actorId: string,
   employeeId: string,
-  status: EmployeeWithDepartment['status']
+  status: EmployeeWithRelations['status']
 ) {
   // Hold a per-employee lock so the audited `from` status matches the state
   // that this update actually replaces.
@@ -461,13 +504,13 @@ export async function changeEmployeeStatus(
     return toEmployeeDto(existing);
   }
 
-  let employee: EmployeeWithDepartment;
+  let employee: EmployeeWithRelations;
 
   try {
     employee = await tx.employee.update({
       where: { id: employeeId, organizationId },
       data: { status },
-      include: DEPARTMENT_INCLUDE,
+      include: EMPLOYEE_INCLUDE,
     });
   } catch (error) {
     if (isRecordNotFound(error)) {
