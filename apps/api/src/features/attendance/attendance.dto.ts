@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { GeofenceStatus, Prisma } from '@prisma/client';
 
 export type AttendanceWithEmployee = Prisma.AttendanceRecordGetPayload<{
   include: {
@@ -10,6 +10,7 @@ export type AttendanceWithEmployee = Prisma.AttendanceRecordGetPayload<{
         department: { select: { name: true } };
       };
     };
+    checkInOffice: { select: { name: true } };
   };
 }>;
 
@@ -24,6 +25,11 @@ export interface AttendanceRecordDto {
   checkInTime: string | null;
   checkOutTime: string | null;
   notes: string | null;
+  officeName: string | null;
+  geofenceStatus: GeofenceStatus;
+  checkOutGeofenceStatus: GeofenceStatus;
+  isNewDevice: boolean;
+  deviceLabel: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -40,6 +46,11 @@ export function toAttendanceDto(record: AttendanceWithEmployee): AttendanceRecor
     checkInTime: record.checkInTime?.toISOString() ?? null,
     checkOutTime: record.checkOutTime?.toISOString() ?? null,
     notes: record.notes,
+    officeName: record.checkInOffice?.name ?? null,
+    geofenceStatus: record.geofenceStatus,
+    checkOutGeofenceStatus: record.checkOutGeofenceStatus,
+    isNewDevice: record.isNewDevice,
+    deviceLabel: record.deviceLabel,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

@@ -14,7 +14,7 @@ A multi-tenant Human Resource Management System (HRMS) and Payroll platform foun
 - **Payroll Cycles & Payslips:** Batch period runs, gross-to-net salary reconciliations, and payslip distribution.
 - **Multi-Tenant Foundation:** Database-enforced tenant isolation plus role-based access levels (`SUPER_ADMIN`, `ADMIN`, `HR_MANAGER`, `MANAGER`, `EMPLOYEE`).
 
-> **Current phase:** Supabase has been replaced with independently managed PostgreSQL and Keycloak. Authentication uses Authorization Code + PKCE S256, the API verifies Keycloak JWTs through JWKS, and PostgreSQL RLS isolates tenants using transaction-local context. The employee directory is backed by live database records with a validated API and audit logging. Payroll registers can now be imported and validated into dedicated import tables; attendance, leave, and finalized payroll remain demo views.
+> **Current phase:** Supabase has been replaced with independently managed PostgreSQL and Keycloak. Authentication uses Authorization Code + PKCE S256, the API verifies Keycloak JWTs through JWKS, and PostgreSQL RLS isolates tenants using transaction-local context. The employee directory is backed by live database records with a validated API and audit logging. Payroll registers can now be imported and validated into dedicated import tables; the employee directory, attendance, leave, payroll imports, and payroll calculation are backed by live APIs, while dashboard analytics remain illustrative.
 
 ---
 
@@ -411,7 +411,31 @@ tax planning are not implemented.
 See [`docs/PAYROLL.md`](docs/PAYROLL.md) for the algorithm, API, and operational
 details.
 
-## 12. API Endpoints
+## 12. Attendance System
+
+Attendance is live at `/attendance`. Employees clock in and out from the page;
+HR can upsert records for any employee. Each record is one employee-day and
+stores status, check-in/out instants, notes, and optional location/device
+metadata.
+
+- **Office locations:** HR defines one or more offices with latitude, longitude,
+  and an allowed radius from the **Locations** panel on the Attendance page.
+- **Geofence enforcement:** Off by default. When enabled, clock-in and clock-out
+  require a browser location within an allowed office. Employees assigned to an
+  office are checked against that office; unassigned employees may match any
+  active office.
+- **Device awareness:** The browser stores a device ID and label. The first punch
+  from a device is flagged as a new device. Flagging never blocks a punch.
+- **Timezone:** Work dates default to today in the organization timezone, and
+  exported times use that timezone.
+- **Timesheet export:** HR exports any date range; managers and employees export
+  their own records. CSV columns cover employee, date, status, times, hours,
+  office, geofence result, device flag, and notes. Exports are capped at 92 days
+  and 50,000 rows.
+- **Privacy:** Raw coordinates and device IDs are not returned by the attendance
+  list; HR sees office and geofence summaries.
+
+## 13. API Endpoints
 
 ### Public
 
@@ -464,11 +488,11 @@ The web app exposes **Payroll Imports** at `/payroll/imports` with upload, histo
 
 ---
 
-## 13. Next Implementation Milestones
+## 14. Next Implementation Milestones
 
 1. ~~**Authentication & tenant isolation:**~~ Complete — Keycloak OIDC, JWKS verification, provider-neutral identity mapping, native PostgreSQL RLS.
 2. ~~**Employee Directory CRUD:**~~ Complete — validated API, tenant-scoped service, RLS enforcement, audit logging, live UI with create/edit and status changes.
 3. ~~**Payroll Import & Integrity Validation:**~~ Complete — CSV register upload, deterministic findings, persisted batches/records, history/detail APIs, exception reports, and the Payroll Imports UI.
-4. **Attendance System:** Geo/device-aware clock-in punch engine and timesheet export.
+4. ~~**Attendance System:**~~ Complete — optional geofence enforcement, multi-office locations, device flags, organization-timezone work dates, and CSV timesheet export.
 5. **Leave Approval Engine:** Tiered manager approval workflows and holiday calendar calculations.
 6. ~~**Payroll Calculation Engine:**~~ Complete — salary-plus-attendance proration, configurable flat-rate deductions, guarded run lifecycle, structured payslips, and CSV export. India statutory deductions (PF, ESI, professional tax, new-regime TDS) are effective-dated and configurable from **Payroll Settings**. PDF payslips, employer contributions, and old-regime tax planning remain future work.

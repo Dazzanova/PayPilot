@@ -21,6 +21,7 @@ export interface EmployeeDto {
   esiApplicable: boolean;
   departmentId: string | null;
   departmentName: string | null;
+  officeLocationId: string | null;
   userId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -44,6 +45,7 @@ export function toEmployeeDto(employee: EmployeeWithDepartment): EmployeeDto {
     esiApplicable: employee.esiApplicable,
     departmentId: employee.departmentId,
     departmentName: employee.department?.name ?? null,
+    officeLocationId: employee.officeLocationId,
     userId: employee.userId,
     createdAt: employee.createdAt.toISOString(),
     updatedAt: employee.updatedAt.toISOString(),

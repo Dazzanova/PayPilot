@@ -43,6 +43,9 @@ before(async () => {
   await adminPrisma.department.deleteMany({
     where: { organizationId: { in: [orgA, orgB] } },
   });
+  await adminPrisma.officeLocation.deleteMany({
+    where: { organizationId: { in: [orgA, orgB] } },
+  });
   await adminPrisma.user.deleteMany({
     where: { organizationId: { in: [orgA, orgB] } },
   });
@@ -78,6 +81,9 @@ after(async () => {
   }
 
   await adminPrisma.department.deleteMany({
+    where: { organizationId: { in: [orgA, orgB] } },
+  });
+  await adminPrisma.officeLocation.deleteMany({
     where: { organizationId: { in: [orgA, orgB] } },
   });
   await adminPrisma.user.deleteMany({
@@ -422,5 +428,61 @@ describeDb('Organization and audit-log policies', () => {
     );
 
     await adminPrisma.auditLog.delete({ where: { id: log.id } });
+  });
+});
+
+describeDb('Office location policies', () => {
+  it('isolates office locations through RLS', async () => {
+    const office = await withOrganizationContext(orgA, (tx) =>
+      tx.officeLocation.create({
+        data: {
+          organizationId: orgA,
+          name: 'RLS Office A',
+          latitude: 19.07609,
+          longitude: 72.877426,
+        },
+      })
+    );
+
+    const withoutContext = await prisma.officeLocation.findMany({
+      where: { organizationId: { in: [orgA, orgB] } },
+    });
+    assert.equal(withoutContext.length, 0);
+
+    const orgARead = await withOrganizationContext(orgA, (tx) =>
+      tx.officeLocation.findMany({ where: { organizationId: orgA } })
+    );
+    assert.equal(orgARead.length, 1);
+    assert.equal(orgARead[0].id, office.id);
+
+    const orgBRead = await withOrganizationContext(orgB, (tx) =>
+      tx.officeLocation.findMany({ where: { organizationId: orgA } })
+    );
+    assert.equal(orgBRead.length, 0);
+  });
+
+  it('allows updating only the geofence flag for the current organization', async () => {
+    const updated = await withOrganizationContext(orgA, (tx) =>
+      tx.organization.update({
+        where: { id: orgA },
+        data: { geofenceEnabled: true },
+        select: { geofenceEnabled: true },
+      })
+    );
+    assert.equal(updated.geofenceEnabled, true);
+
+    await assert.rejects(() =>
+      withOrganizationContext(orgB, (tx) =>
+        tx.organization.update({
+          where: { id: orgA },
+          data: { geofenceEnabled: false },
+        })
+      )
+    );
+
+    await adminPrisma.organization.update({
+      where: { id: orgA },
+      data: { geofenceEnabled: false },
+    });
   });
 });
