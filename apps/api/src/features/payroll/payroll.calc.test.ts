@@ -95,6 +95,10 @@ describe('workingDaysIn', () => {
   it('returns zero for a weekend-only range', () => {
     assert.equal(workingDaysIn('2026-10-03', '2026-10-04'), 0);
   });
+
+  it('excludes holidays when supplied', () => {
+    assert.equal(workingDaysIn('2026-10-01', '2026-10-31', ['2026-10-02']), 21);
+  });
 });
 
 describe('roundHalfUp', () => {
@@ -109,6 +113,33 @@ describe('calculatePayroll', () => {
     const result = run([employee()]);
     assert.equal(result.payslips[0].grossCents, 5_000_000);
     assert.equal(result.payslips[0].unpaidDays, 0);
+  });
+
+  it('keeps full-month gross unchanged when a holiday is present', () => {
+    const result = calculatePayroll({
+      ...input([employee()]),
+      holidays: ['2026-10-02'],
+    });
+    assert.equal(result.payslips[0].workingDays, 21);
+    assert.equal(result.payslips[0].grossCents, 5_000_000);
+  });
+
+  it('does not dock unpaid leave on a holiday', () => {
+    const result = calculatePayroll({
+      ...input([
+        employee({
+          approvedLeave: [
+            {
+              leaveType: LeaveType.UNPAID,
+              startDate: '2026-10-01',
+              endDate: '2026-10-02',
+            },
+          ],
+        }),
+      ]),
+      holidays: ['2026-10-02'],
+    });
+    assert.equal(result.payslips[0].unpaidDays, 1);
   });
 
   it('deducts half a day for HALF_DAY', () => {
