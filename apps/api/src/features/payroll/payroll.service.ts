@@ -396,7 +396,7 @@ export async function calculatePayrollRun(
   });
   const employeeIds = employees.map((employee) => employee.id);
 
-  const [attendance, leave] = await Promise.all([
+  const [attendance, leave, holidays] = await Promise.all([
     tx.attendanceRecord.findMany({
       where: {
         organizationId,
@@ -414,6 +414,13 @@ export async function calculatePayrollRun(
         endDate: { gte: run.periodStart },
       },
       select: { employeeId: true, leaveType: true, startDate: true, endDate: true },
+    }),
+    tx.holiday.findMany({
+      where: {
+        organizationId,
+        date: { gte: run.periodStart, lte: run.periodEnd },
+      },
+      select: { date: true },
     }),
   ]);
 
@@ -459,6 +466,7 @@ export async function calculatePayrollRun(
         approvedLeave: leaveByEmployee.get(employee.id) ?? [],
       })),
       statutory,
+      holidays: holidays.map((holiday) => dateOnly(holiday.date)),
     });
   } catch (error) {
     if (error instanceof PayrollCalculationError) {

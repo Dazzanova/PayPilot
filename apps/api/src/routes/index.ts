@@ -6,6 +6,7 @@ import { departmentsRouter } from './departments.routes';
 import { payrollImportsRouter } from '../features/payrollImport/payrollImport.routes';
 import { attendanceRouter } from '../features/attendance/attendance.routes';
 import { leaveRouter } from '../features/leave/leave.routes';
+import { holidayRouter } from '../features/leave/holiday.routes';
 import {
   payrollDeductionRulesRouter,
   payrollRunsRouter,
@@ -26,6 +27,7 @@ apiRouter.use('/departments', departmentsRouter);
 apiRouter.use('/payroll-imports', payrollImportsRouter);
 apiRouter.use('/attendance', attendanceRouter);
 apiRouter.use('/leave-requests', leaveRouter);
+apiRouter.use('/holidays', holidayRouter);
 apiRouter.use('/payroll-runs', payrollRunsRouter);
 apiRouter.use('/payslips', payslipsRouter);
 apiRouter.use('/payroll-deduction-rules', payrollDeductionRulesRouter);

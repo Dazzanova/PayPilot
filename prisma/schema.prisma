@@ -70,6 +70,18 @@ enum LeaveStatus {
   CANCELLED
 }
 
+enum LeaveApprovalTier {
+  MANAGER
+  HR
+}
+
+enum LeaveApprovalStepStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SKIPPED
+}
+
 enum PayrollStatus {
   DRAFT
   CALCULATING
@@ -141,6 +153,8 @@ model Organization {
   payrollProfessionalTaxSlabSets PayrollProfessionalTaxSlabSet[]
   payrollProfessionalTaxSlabs    PayrollProfessionalTaxSlab[]
   officeLocations                OfficeLocation[]
+  leaveApprovalSteps             LeaveApprovalStep[]
+  holidays                       Holiday[]
 
   @@map("organizations")
 }
@@ -161,6 +175,8 @@ model User {
   organization         Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   employee             Employee?
   reviewedLeaves       LeaveRequest[]       @relation("ReviewedLeaves")
+  cancelledLeaves      LeaveRequest[]       @relation("CancelledLeaves")
+  leaveApprovalSteps   LeaveApprovalStep[]  @relation("LeaveApprovalApprover")
   auditLogs            AuditLog[]           @relation("ActorAuditLogs")
   payrollImportBatches PayrollImportBatch[] @relation("CreatedPayrollImports")
 
@@ -206,6 +222,7 @@ model Employee {
   pfApplicable   Boolean        @default(true) @map("pf_applicable")
   esiApplicable  Boolean        @default(true) @map("esi_applicable")
   officeLocationId String?      @map("office_location_id")
+  managerId      String?        @map("manager_id")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
@@ -218,6 +235,8 @@ model Employee {
   payslips             Payslip[]
   payrollImportRecords ImportedPayrollRecord[]
   officeLocation       OfficeLocation?         @relation(fields: [officeLocationId], references: [id], onDelete: SetNull)
+  manager              Employee?               @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports        Employee[]              @relation("EmployeeManager")
 
   @@unique([organizationId, employeeNumber])
   @@unique([organizationId, email])
@@ -225,6 +244,7 @@ model Employee {
   @@index([organizationId, status])
   @@index([departmentId])
   @@index([organizationId, officeLocationId])
+  @@index([organizationId, managerId])
   @@map("employees")
 }
 
@@ -300,6 +320,8 @@ model LeaveRequest {
   status         LeaveStatus @default(PENDING)
   reviewedById   String?     @map("reviewed_by_id")
   reviewedAt     DateTime?   @map("reviewed_at")
+  cancelledById  String?     @map("cancelled_by_id")
+  cancelledAt    DateTime?   @map("cancelled_at")
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
@@ -307,10 +329,48 @@ model LeaveRequest {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   reviewedBy   User?        @relation("ReviewedLeaves", fields: [reviewedById], references: [id], onDelete: SetNull)
+  cancelledBy  User?        @relation("CancelledLeaves", fields: [cancelledById], references: [id], onDelete: SetNull)
+  approvalSteps LeaveApprovalStep[]
 
   @@index([organizationId, status])
   @@index([employeeId])
   @@map("leave_requests")
+}
+
+model LeaveApprovalStep {
+  id             String                 @id @default(uuid())
+  organizationId String                 @map("organization_id")
+  leaveRequestId String                 @map("leave_request_id")
+  tier           LeaveApprovalTier
+  sequence       Int
+  approverId     String?                @map("approver_id")
+  status         LeaveApprovalStepStatus @default(PENDING)
+  comment        String?
+  decidedAt      DateTime?              @map("decided_at")
+  createdAt      DateTime               @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  leaveRequest LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  approver     User?        @relation("LeaveApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@unique([leaveRequestId, sequence])
+  @@index([organizationId, approverId, status])
+  @@index([leaveRequestId])
+  @@map("leave_approval_steps")
+}
+
+model Holiday {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  date           DateTime @db.Date
+  name           String   @db.VarChar(120)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, date])
+  @@map("holidays")
 }
 
 model PayrollRun {

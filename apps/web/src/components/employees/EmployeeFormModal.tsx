@@ -22,6 +22,7 @@ interface EmployeeFormModalProps {
   open: boolean;
   employee: EmployeeDto | null;
   departments: DepartmentDto[];
+  managerOptions: EmployeeDto[];
   onClose: () => void;
   onSaved: () => void;
 }
@@ -33,6 +34,7 @@ type FormState = {
   phone: string;
   jobTitle: string;
   departmentId: string;
+  managerId: string;
   employmentType: EmploymentType;
   joinedAt: string;
   baseSalary: string;
@@ -50,6 +52,7 @@ function toFormState(employee: EmployeeDto | null): FormState {
       phone: '',
       jobTitle: '',
       departmentId: '',
+      managerId: '',
       employmentType: 'FULL_TIME',
       joinedAt: new Date().toISOString().slice(0, 10),
       baseSalary: '',
@@ -66,6 +69,7 @@ function toFormState(employee: EmployeeDto | null): FormState {
     phone: employee.phone ?? '',
     jobTitle: employee.jobTitle,
     departmentId: employee.departmentId ?? '',
+    managerId: employee.managerId ?? '',
     employmentType: employee.employmentType,
     joinedAt: employee.joinedAt,
     baseSalary: employee.baseSalary,
@@ -106,6 +110,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
   open,
   employee,
   departments,
+  managerOptions,
   onClose,
   onSaved,
 }) => {
@@ -154,6 +159,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
       phone: form.phone.trim() === '' ? null : form.phone.trim(),
       jobTitle: form.jobTitle.trim(),
       departmentId: form.departmentId === '' ? null : form.departmentId,
+      managerId: form.managerId === '' ? null : form.managerId,
       employmentType: form.employmentType,
       joinedAt: form.joinedAt,
       baseSalary: form.baseSalary.trim(),
@@ -310,6 +316,28 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
             {departmentOptions}
           </select>
           {errors.departmentId && <p className={errorClass}>{errors.departmentId}</p>}
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="managerId">
+            Manager
+          </label>
+          <select
+            id="managerId"
+            className={fieldClass}
+            value={form.managerId}
+            onChange={(event) => update('managerId', event.target.value)}
+          >
+            <option value="">No manager</option>
+            {managerOptions
+              .filter((option) => option.id !== employee?.id)
+              .map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.firstName} {option.lastName} ({option.employeeNumber})
+                </option>
+              ))}
+          </select>
+          {errors.managerId && <p className={errorClass}>{errors.managerId}</p>}
         </div>
 
         <div>

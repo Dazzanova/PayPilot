@@ -64,6 +64,7 @@ const employeeFields = {
     ),
   jobTitle: z.string().trim().min(1).max(120),
   departmentId: z.string().uuid().nullable().optional(),
+  managerId: z.string().uuid().nullable().optional(),
   employmentType: z.nativeEnum(EmploymentType),
   joinedAt: dateOnlySchema,
   baseSalary: baseSalarySchema,

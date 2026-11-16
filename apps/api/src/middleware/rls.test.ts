@@ -46,6 +46,18 @@ before(async () => {
   await adminPrisma.officeLocation.deleteMany({
     where: { organizationId: { in: [orgA, orgB] } },
   });
+  await adminPrisma.leaveApprovalStep.deleteMany({
+    where: { organizationId: { in: [orgA, orgB] } },
+  });
+  await adminPrisma.holiday.deleteMany({
+    where: { organizationId: { in: [orgA, orgB] } },
+  });
+  await adminPrisma.leaveRequest.deleteMany({
+    where: { organizationId: { in: [orgA, orgB] } },
+  });
+  await adminPrisma.employee.deleteMany({
+    where: { organizationId: { in: [orgA, orgB] } },
+  });
   await adminPrisma.user.deleteMany({
     where: { organizationId: { in: [orgA, orgB] } },
   });
@@ -484,5 +496,93 @@ describeDb('Office location policies', () => {
       where: { id: orgA },
       data: { geofenceEnabled: false },
     });
+  });
+});
+
+describeDb('New leave tables isolate tenants', () => {
+  it('scopes holidays to the current organization', async () => {
+    const holidayB = await adminPrisma.holiday.create({
+      data: {
+        organizationId: orgB,
+        date: new Date('2026-12-25T00:00:00.000Z'),
+        name: 'Org B Holiday',
+      },
+    });
+
+    const visible = await withOrganizationContext(orgA, (tx) =>
+      tx.holiday.findMany({ where: { organizationId: orgB } })
+    );
+    assert.equal(visible.length, 0);
+
+    await assert.rejects(() =>
+      withOrganizationContext(orgA, (tx) =>
+        tx.holiday.create({
+          data: {
+            organizationId: orgB,
+            date: new Date('2026-12-26T00:00:00.000Z'),
+            name: 'Cross Tenant Holiday',
+          },
+        })
+      )
+    );
+
+    await assert.rejects(() =>
+      withOrganizationContext(orgA, (tx) =>
+        tx.holiday.delete({ where: { id: holidayB.id } })
+      )
+    );
+  });
+
+  it('scopes approval steps to the current organization', async () => {
+    const employeeB = await adminPrisma.employee.create({
+      data: {
+        organizationId: orgB,
+        employeeNumber: 'RLS-LA-B',
+        firstName: 'RLS',
+        lastName: 'Leave',
+        email: 'rls-la-b@example.com',
+        jobTitle: 'Tester',
+        joinedAt: new Date('2020-01-01T00:00:00.000Z'),
+        baseSalary: '1000.00',
+      },
+    });
+    const requestB = await adminPrisma.leaveRequest.create({
+      data: {
+        organizationId: orgB,
+        employeeId: employeeB.id,
+        leaveType: 'ANNUAL',
+        startDate: new Date('2026-12-01T00:00:00.000Z'),
+        endDate: new Date('2026-12-02T00:00:00.000Z'),
+        totalDays: '2.0',
+        reason: 'RLS test',
+      },
+    });
+    const stepB = await adminPrisma.leaveApprovalStep.create({
+      data: {
+        organizationId: orgB,
+        leaveRequestId: requestB.id,
+        tier: 'HR',
+        sequence: 1,
+      },
+    });
+
+    const visible = await withOrganizationContext(orgA, (tx) =>
+      tx.leaveApprovalStep.findMany({ where: { organizationId: orgB } })
+    );
+    assert.equal(visible.length, 0);
+
+    await assert.rejects(() =>
+      withOrganizationContext(orgA, (tx) =>
+        tx.leaveApprovalStep.update({
+          where: { id: stepB.id },
+          data: { status: 'APPROVED' },
+        })
+      )
+    );
+
+    const ownRead = await withOrganizationContext(orgB, (tx) =>
+      tx.leaveApprovalStep.findMany({ where: { leaveRequestId: requestB.id } })
+    );
+    assert.equal(ownRead.length, 1);
   });
 });

@@ -54,6 +54,7 @@ export const EmployeesPage: React.FC = () => {
 
   const [data, setData] = useState<EmployeeListResult | null>(null);
   const [departments, setDepartments] = useState<DepartmentDto[]>([]);
+  const [managerOptions, setManagerOptions] = useState<EmployeeDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -80,6 +81,15 @@ export const EmployeesPage: React.FC = () => {
       .then((result) => setDepartments(result.departments))
       .catch(() => setDepartments([]));
   }, []);
+
+  useEffect(() => {
+    if (!formOpen) {
+      return;
+    }
+    listEmployees({ page: 1, pageSize: 100, status: 'ACTIVE' })
+      .then((result) => setManagerOptions(result.employees))
+      .catch(() => setManagerOptions([]));
+  }, [formOpen]);
 
   const load = useCallback(async () => {
     const requestId = ++requestIdRef.current;
@@ -469,6 +479,7 @@ export const EmployeesPage: React.FC = () => {
           open={formOpen}
           employee={editing}
           departments={departments}
+          managerOptions={managerOptions}
           onClose={() => setFormOpen(false)}
           onSaved={() => void load()}
         />

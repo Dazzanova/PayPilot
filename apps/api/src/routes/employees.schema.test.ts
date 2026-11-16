@@ -228,6 +228,9 @@ describe('toEmployeeDto', () => {
       state: null,
       pfApplicable: true,
       esiApplicable: true,
+      officeLocationId: null,
+      managerId: null,
+      manager: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-02T10:00:00.000Z'),
       department: {
@@ -269,6 +272,9 @@ describe('toEmployeeDto', () => {
       state: null,
       pfApplicable: true,
       esiApplicable: true,
+      officeLocationId: null,
+      managerId: null,
+      manager: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-02T10:00:00.000Z'),
       department: null,
@@ -276,5 +282,29 @@ describe('toEmployeeDto', () => {
 
     assert.equal(dto.departmentId, null);
     assert.equal(dto.departmentName, null);
+  });
+});
+
+describe('managerId', () => {
+  it('accepts an optional managerId on create and update', () => {
+    const parsed = employeeCreateSchema.parse({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      jobTitle: 'Engineer',
+      employmentType: 'FULL_TIME',
+      joinedAt: '2024-01-15',
+      baseSalary: '5000.00',
+      managerId: '3f0b1a2c-4d5e-4f60-8a9b-0c1d2e3f4a5b',
+    });
+    assert.equal(parsed.managerId, '3f0b1a2c-4d5e-4f60-8a9b-0c1d2e3f4a5b');
+    assert.equal(
+      employeeUpdateSchema.safeParse({ managerId: null }).success,
+      true
+    );
+    assert.equal(
+      employeeUpdateSchema.safeParse({ managerId: 'not-a-uuid' }).success,
+      false
+    );
   });
 });

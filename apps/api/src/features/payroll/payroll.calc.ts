@@ -4,10 +4,17 @@ import {
   calculateStatutoryDeductions,
   type StatutoryConfig,
 } from './payroll.statutory';
+import {
+  countWorkingDays,
+  isWeekday,
+  isWorkingDay,
+  toDateOnly,
+  toHolidaySet,
+  toUtcDate,
+  addDays,
+} from '../../lib/workingDays';
 
 export { roundHalfUp } from './payroll.money';
-
-const DAY_MS = 86_400_000;
 
 export type CalcErrorCode = 'NO_WORKING_DAYS' | 'DEDUCTIONS_EXCEED_GROSS';
 
@@ -50,6 +57,8 @@ export interface CalcInput {
   employees: CalcEmployee[];
   /** Resolved statutory configuration, or null for non-INR payroll. */
   statutory: StatutoryConfig | null;
+  /** Organization holiday dates (YYYY-MM-DD) inside the pay period. */
+  holidays?: string[];
 }
 
 export interface CalcLine {
@@ -80,36 +89,21 @@ export interface CalcResult {
   totalNetCents: number;
 }
 
-function toUtcDate(value: string): Date {
-  return new Date(`${value}T00:00:00.000Z`);
-}
+export { isWeekday };
 
-function toDateOnly(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * DAY_MS);
-}
-
-export function isWeekday(date: Date): boolean {
-  const day = date.getUTCDay();
-  return day !== 0 && day !== 6;
-}
-
-export function workingDaysIn(start: string, end: string): number {
-  let count = 0;
-  const endDate = toUtcDate(end);
-  for (let cursor = toUtcDate(start); cursor <= endDate; cursor = addDays(cursor, 1)) {
-    if (isWeekday(cursor)) count += 1;
-  }
-  return count;
+export function workingDaysIn(
+  start: string,
+  end: string,
+  holidays: readonly string[] = []
+): number {
+  return countWorkingDays(start, end, toHolidaySet(holidays));
 }
 
 function unpaidFractions(
   employee: CalcEmployee,
   start: string,
-  end: string
+  end: string,
+  holidays: ReadonlySet<string>
 ): Map<string, number> {
   const fractions = new Map<string, number>();
   const setMax = (date: string, value: number) => {
@@ -126,13 +120,13 @@ function unpaidFractions(
       cursor <= toUtcDate(leaveEnd);
       cursor = addDays(cursor, 1)
     ) {
-      if (isWeekday(cursor)) setMax(toDateOnly(cursor), 1);
+      if (isWorkingDay(toDateOnly(cursor), holidays)) setMax(toDateOnly(cursor), 1);
     }
   }
 
   for (const record of employee.attendance) {
     if (record.workDate < start || record.workDate > end) continue;
-    if (!isWeekday(toUtcDate(record.workDate))) continue;
+    if (!isWorkingDay(record.workDate, holidays)) continue;
     if (record.status === AttendanceStatus.ABSENT) setMax(record.workDate, 1);
     if (record.status === AttendanceStatus.HALF_DAY) setMax(record.workDate, 0.5);
   }
@@ -141,11 +135,16 @@ function unpaidFractions(
 }
 
 export function calculatePayroll(input: CalcInput): CalcResult {
-  const fullWorkingDays = workingDaysIn(input.periodStart, input.periodEnd);
+  const holidays = toHolidaySet(input.holidays ?? []);
+  const fullWorkingDays = workingDaysIn(
+    input.periodStart,
+    input.periodEnd,
+    input.holidays ?? []
+  );
   if (fullWorkingDays === 0) {
     throw new PayrollCalculationError(
       'NO_WORKING_DAYS',
-      'The pay period contains no Monday-Friday working days'
+      'The pay period contains no working days'
     );
   }
 
@@ -157,10 +156,19 @@ export function calculatePayroll(input: CalcInput): CalcResult {
       employee.joinedAt > input.periodStart ? employee.joinedAt : input.periodStart;
     if (eligibleStart > input.periodEnd) continue;
 
-    const eligibleWorkingDays = workingDaysIn(eligibleStart, input.periodEnd);
+    const eligibleWorkingDays = workingDaysIn(
+      eligibleStart,
+      input.periodEnd,
+      input.holidays ?? []
+    );
     if (eligibleWorkingDays === 0) continue;
 
-    const fractions = unpaidFractions(employee, eligibleStart, input.periodEnd);
+    const fractions = unpaidFractions(
+      employee,
+      eligibleStart,
+      input.periodEnd,
+      holidays
+    );
     let unpaidDays = 0;
     for (const value of fractions.values()) unpaidDays += value;
     unpaidDays = Math.min(unpaidDays, eligibleWorkingDays);
@@ -170,7 +178,7 @@ export function calculatePayroll(input: CalcInput): CalcResult {
         record.status === AttendanceStatus.ABSENT &&
         record.workDate >= eligibleStart &&
         record.workDate <= input.periodEnd &&
-        isWeekday(toUtcDate(record.workDate))
+        isWorkingDay(record.workDate, holidays)
     ).length;
 
     const paidDays = eligibleWorkingDays - unpaidDays;

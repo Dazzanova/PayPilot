@@ -10,7 +10,7 @@ A multi-tenant Human Resource Management System (HRMS) and Payroll platform foun
 
 - **Workforce & Department Directory:** Centralized employee records, job profiles, and structural hierarchy.
 - **Attendance & Time Logs:** Daily check-in tracking, on-site vs. remote workforce indicators, and shift durations.
-- **Leave Request Management:** Time-off workflows with manager reviews and category balances.
+- **Leave Request Management:** Tiered manager→HR approvals, per-step history, cancellation, and an org-wide holiday calendar.
 - **Payroll Cycles & Payslips:** Batch period runs, gross-to-net salary reconciliations, and payslip distribution.
 - **Multi-Tenant Foundation:** Database-enforced tenant isolation plus role-based access levels (`SUPER_ADMIN`, `ADMIN`, `HR_MANAGER`, `MANAGER`, `EMPLOYEE`).
 
@@ -435,7 +435,36 @@ metadata.
 - **Privacy:** Raw coordinates and device IDs are not returned by the attendance
   list; HR sees office and geofence summaries.
 
-## 13. API Endpoints
+## 13. Leave Approval Engine
+
+Leave requests follow a two-tier approval chain and use an organization holiday
+calendar for working-day math.
+
+- **Reporting lines:** HR assigns an optional manager in the Employee Directory.
+  The API rejects cross-tenant managers, self-management, and two-person cycles.
+- **Approval chain:** A request goes to the direct manager first, then HR. HR can
+  act at any tier as an override. Employees without an active manager account go
+  straight to the HR queue.
+- **Approval history:** Each tier is a `leave_approval_steps` row with approver,
+  status, comment, and decision time. The request detail modal shows the
+  timeline, and managers get an "Awaiting my approval" filter.
+- **Decisions:** Nobody can decide their own request, including HR. A concurrent
+  second decision returns `409`. Rejections close the remaining steps as skipped.
+- **Cancellation:** Employees can cancel their own pending or approved requests;
+  HR can cancel any request. Cancelling approved leave does not rewrite a payroll
+  run that was already calculated, approved, or paid.
+- **Holiday calendar:** HR maintains an org-wide list. Weekends and holidays are
+  excluded from leave `totalDays` and from payroll working-day proration. A range
+  with no working days is rejected with `LEAVE_NO_WORKING_DAYS`.
+- **Visibility:** HR sees the whole organization, managers see their own and
+  their direct reports' requests, and employees see only their own.
+
+The old `PATCH /leave-requests/:id/review` endpoint is replaced by
+`PATCH /leave-requests/:id/decision`.
+
+---
+
+## 14. API Endpoints
 
 ### Public
 
@@ -488,11 +517,11 @@ The web app exposes **Payroll Imports** at `/payroll/imports` with upload, histo
 
 ---
 
-## 14. Next Implementation Milestones
+## 15. Next Implementation Milestones
 
 1. ~~**Authentication & tenant isolation:**~~ Complete — Keycloak OIDC, JWKS verification, provider-neutral identity mapping, native PostgreSQL RLS.
 2. ~~**Employee Directory CRUD:**~~ Complete — validated API, tenant-scoped service, RLS enforcement, audit logging, live UI with create/edit and status changes.
 3. ~~**Payroll Import & Integrity Validation:**~~ Complete — CSV register upload, deterministic findings, persisted batches/records, history/detail APIs, exception reports, and the Payroll Imports UI.
 4. ~~**Attendance System:**~~ Complete — optional geofence enforcement, multi-office locations, device flags, organization-timezone work dates, and CSV timesheet export.
-5. **Leave Approval Engine:** Tiered manager approval workflows and holiday calendar calculations.
+5. ~~**Leave Approval Engine:**~~ Complete — manager→HR approval chain with per-step history, employee cancellation, and an org-wide holiday calendar that drives leave and payroll working days.
 6. ~~**Payroll Calculation Engine:**~~ Complete — salary-plus-attendance proration, configurable flat-rate deductions, guarded run lifecycle, structured payslips, and CSV export. India statutory deductions (PF, ESI, professional tax, new-regime TDS) are effective-dated and configurable from **Payroll Settings**. PDF payslips, employer contributions, and old-regime tax planning remain future work.

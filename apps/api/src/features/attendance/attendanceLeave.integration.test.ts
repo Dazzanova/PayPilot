@@ -442,7 +442,7 @@ describeDb('Attendance and leave integration', () => {
       },
     });
     assert.equal(adjacent.status, 201, adjacent.text);
-    assert.equal(adjacent.body.data.request.totalDays, '2.0');
+    assert.equal(adjacent.body.data.request.totalDays, '1.0');
 
     const reversed = await api('/api/leave-requests', {
       method: 'POST',
@@ -501,20 +501,22 @@ describeDb('Attendance and leave integration', () => {
     assert.equal(rejected.body.error.code, 'LEAVE_OVERLAP');
   });
 
-  it('restricts leave review to HR and guards double review', async () => {
-    const employeeReview = await api('/api/leave-requests/00000000-0000-4000-8000-000000000000/review', {
+  it('guards unknown requests and double review', async () => {
+    const employeeReview = await api('/api/leave-requests/00000000-0000-4000-8000-000000000000/decision', {
       method: 'PATCH',
       user: userEmployeeA1,
       body: { action: 'approve' },
     });
-    assert.equal(employeeReview.status, 403);
+    assert.equal(employeeReview.status, 404);
+    assert.equal(employeeReview.body.error.code, 'LEAVE_NOT_FOUND');
 
-    const managerReview = await api('/api/leave-requests/00000000-0000-4000-8000-000000000000/review', {
+    const managerReview = await api('/api/leave-requests/00000000-0000-4000-8000-000000000000/decision', {
       method: 'PATCH',
       user: userManagerA,
       body: { action: 'approve' },
     });
-    assert.equal(managerReview.status, 403);
+    assert.equal(managerReview.status, 404);
+    assert.equal(managerReview.body.error.code, 'LEAVE_NOT_FOUND');
 
     const pending = await api('/api/leave-requests?status=PENDING', { user: userHrA });
     assert.equal(pending.status, 200, pending.text);
@@ -523,7 +525,7 @@ describeDb('Attendance and leave integration', () => {
     );
     assert.equal(ownPending.length, 2);
 
-    const approve = await api(`/api/leave-requests/${ownPending[0].id}/review`, {
+    const approve = await api(`/api/leave-requests/${ownPending[0].id}/decision`, {
       method: 'PATCH',
       user: userHrA,
       body: { action: 'approve' },
@@ -532,7 +534,7 @@ describeDb('Attendance and leave integration', () => {
     assert.equal(approve.body.data.request.status, 'APPROVED');
     assert.equal(approve.body.data.request.reviewedByEmail, 'al-hr-a@example.com');
 
-    const doubleReview = await api(`/api/leave-requests/${ownPending[0].id}/review`, {
+    const doubleReview = await api(`/api/leave-requests/${ownPending[0].id}/decision`, {
       method: 'PATCH',
       user: userHrA,
       body: { action: 'reject' },
@@ -540,7 +542,7 @@ describeDb('Attendance and leave integration', () => {
     assert.equal(doubleReview.status, 409);
     assert.equal(doubleReview.body.error.code, 'LEAVE_NOT_PENDING');
 
-    const reject = await api(`/api/leave-requests/${ownPending[1].id}/review`, {
+    const reject = await api(`/api/leave-requests/${ownPending[1].id}/decision`, {
       method: 'PATCH',
       user: userHrA,
       body: { action: 'reject' },
@@ -563,7 +565,7 @@ describeDb('Attendance and leave integration', () => {
     assert.equal(orgBLeave.status, 201, orgBLeave.text);
 
     const crossTenantReview = await api(
-      `/api/leave-requests/${orgBLeave.body.data.request.id}/review`,
+      `/api/leave-requests/${orgBLeave.body.data.request.id}/decision`,
       { method: 'PATCH', user: userHrA, body: { action: 'approve' } }
     );
     assert.equal(crossTenantReview.status, 404);
@@ -794,19 +796,19 @@ describeDb('Attendance and leave integration', () => {
       assert.equal(overlapping.status, 409);
 
       const approve = await api(
-        `/api/leave-requests/${annual.body.data.request.id}/review`,
+        `/api/leave-requests/${annual.body.data.request.id}/decision`,
         { method: 'PATCH', user: userHrA, body: { action: 'approve' } }
       );
       assert.equal(approve.status, 200, approve.text);
 
       const reject = await api(
-        `/api/leave-requests/${sick.body.data.request.id}/review`,
+        `/api/leave-requests/${sick.body.data.request.id}/decision`,
         { method: 'PATCH', user: userHrA, body: { action: 'reject' } }
       );
       assert.equal(reject.status, 200, reject.text);
 
       const doubleReview = await api(
-        `/api/leave-requests/${annual.body.data.request.id}/review`,
+        `/api/leave-requests/${annual.body.data.request.id}/decision`,
         { method: 'PATCH', user: userHrA, body: { action: 'reject' } }
       );
       assert.equal(doubleReview.status, 409);

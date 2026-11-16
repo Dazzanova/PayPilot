@@ -10,7 +10,9 @@ const paginationSchema = z.object({
 
 export const leaveListQuerySchema = paginationSchema.extend({
   status: z.nativeEnum(LeaveStatus).optional(),
+  leaveType: z.nativeEnum(LeaveType).optional(),
   employeeId: z.string().uuid().optional(),
+  awaiting: z.literal('me').optional(),
 });
 
 export const leaveCreateSchema = z
@@ -22,14 +24,46 @@ export const leaveCreateSchema = z
   })
   .superRefine((value, ctx) => {
     if (value.endDate < value.startDate) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endDate'], message: 'End date must be on or after start date' });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endDate'],
+        message: 'End date must be on or after start date',
+      });
     }
   });
 
-export const leaveReviewSchema = z.object({
-  action: z.enum(['approve', 'reject']),
+export const leaveDecisionSchema = z
+  .object({
+    action: z.enum(['approve', 'reject']),
+    comment: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export const holidayCreateSchema = z
+  .object({
+    date: dateString,
+    name: z.string().trim().min(1).max(120),
+  })
+  .strict();
+
+export const holidayUpdateSchema = z
+  .object({
+    date: dateString.optional(),
+    name: z.string().trim().min(1).max(120).optional(),
+  })
+  .strict()
+  .refine(
+    (value) => value.date !== undefined || value.name !== undefined,
+    'At least one field is required'
+  );
+
+export const holidayListQuerySchema = z.object({
+  year: z.coerce.number().int().min(1900).max(2200).optional(),
 });
 
 export type LeaveListQuery = z.infer<typeof leaveListQuerySchema>;
 export type LeaveCreateInput = z.infer<typeof leaveCreateSchema>;
-export type LeaveReviewInput = z.infer<typeof leaveReviewSchema>;
+export type LeaveDecisionInput = z.infer<typeof leaveDecisionSchema>;
+export type HolidayCreateInput = z.infer<typeof holidayCreateSchema>;
+export type HolidayUpdateInput = z.infer<typeof holidayUpdateSchema>;
+export type HolidayListQuery = z.infer<typeof holidayListQuerySchema>;
