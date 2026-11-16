@@ -173,6 +173,7 @@ before(async () => {
   }
 
   employeeManagerA = (await createEmployee(orgA, 'LA-MGR-A', 'Manager', userManagerA)).id;
+  await createEmployee(orgA, 'LA-HR-A', 'Hiring', userHrA);
   employeeA1 = (await createEmployee(orgA, 'LA-EMP-A1', 'Employee', userEmployeeA1)).id;
   employeeA2 = (await createEmployee(orgA, 'LA-EMP-A2', 'Second', userEmployeeA2)).id;
   employeeB1 = (await createEmployee(orgB, 'LA-EMP-B1', 'Other', userEmployeeB1)).id;
@@ -279,5 +280,183 @@ describeDb('Holiday calendar', () => {
       user: userHrB,
     });
     assert.ok(crossTenant.status === 404 || crossTenant.status === 400);
+  });
+});
+
+async function submitLeave(
+  user: string,
+  startDate: string,
+  endDate: string,
+  leaveType = 'ANNUAL'
+): Promise<JsonResponse> {
+  return api('/api/leave-requests', {
+    method: 'POST',
+    user,
+    body: { leaveType, startDate, endDate, reason: 'Integration leave' },
+  });
+}
+
+describeDb('Leave approval workflow', () => {
+  it('creates a manager then HR chain and computes working days', async () => {
+    const created = await submitLeave(userEmployeeA1, '2026-11-16', '2026-11-20');
+    assert.equal(created.status, 201, created.text);
+
+    const request = created.body.data.request;
+    assert.equal(request.totalDays, '5.0');
+    assert.equal(request.status, 'PENDING');
+    assert.equal(request.currentStage, 'MANAGER');
+    assert.equal(request.canDecide, false);
+    assert.equal(request.approvals.length, 2);
+    assert.equal(request.approvals[0].tier, 'MANAGER');
+    assert.equal(request.approvals[0].approverEmail, 'la-manager-a@example.com');
+    assert.equal(request.approvals[1].tier, 'HR');
+  });
+
+  it('scopes managers to their direct reports and their approval queue', async () => {
+    await submitLeave(userEmployeeA1, '2026-11-23', '2026-11-24');
+    await submitLeave(userEmployeeA2, '2026-11-25', '2026-11-26');
+
+    const visible = await api('/api/leave-requests?pageSize=100', { user: userManagerA });
+    assert.equal(visible.status, 200, visible.text);
+    assert.ok(visible.body.data.requests.some((r: any) => r.employeeId === employeeA1));
+    assert.ok(!visible.body.data.requests.some((r: any) => r.employeeId === employeeA2));
+
+    const queue = await api('/api/leave-requests?awaiting=me', { user: userManagerA });
+    assert.equal(queue.status, 200, queue.text);
+    assert.ok(queue.body.data.requests.length >= 1);
+    assert.ok(
+      queue.body.data.requests.every(
+        (r: any) => r.employeeId === employeeA1 && r.currentStage === 'MANAGER'
+      )
+    );
+
+    const ignored = await api(`/api/leave-requests?employeeId=${employeeA2}`, {
+      user: userManagerA,
+    });
+    assert.ok(!ignored.body.data.requests.some((r: any) => r.employeeId === employeeA2));
+  });
+
+  it('advances to HR after manager approval and finalizes on HR approval', async () => {
+    const created = await submitLeave(userEmployeeA1, '2026-11-30', '2026-12-01');
+    const id = created.body.data.request.id;
+
+    const manager = await api(`/api/leave-requests/${id}/decision`, {
+      method: 'PATCH',
+      user: userManagerA,
+      body: { action: 'approve', comment: 'Approved by manager' },
+    });
+    assert.equal(manager.status, 200, manager.text);
+    assert.equal(manager.body.data.request.status, 'PENDING');
+    assert.equal(manager.body.data.request.currentStage, 'HR');
+    assert.equal(manager.body.data.request.approvals[0].status, 'APPROVED');
+    assert.equal(manager.body.data.request.approvals[0].comment, 'Approved by manager');
+
+    const hrQueue = await api('/api/leave-requests?awaiting=me', { user: userHrA });
+    assert.ok(hrQueue.body.data.requests.some((r: any) => r.id === id));
+
+    const hr = await api(`/api/leave-requests/${id}/decision`, {
+      method: 'PATCH',
+      user: userHrA,
+      body: { action: 'approve' },
+    });
+    assert.equal(hr.status, 200, hr.text);
+    assert.equal(hr.body.data.request.status, 'APPROVED');
+    assert.equal(hr.body.data.request.currentStage, null);
+  });
+
+  it('lets HR override the manager tier', async () => {
+    const created = await submitLeave(userEmployeeA1, '2026-12-02', '2026-12-03');
+    const id = created.body.data.request.id;
+
+    const override = await api(`/api/leave-requests/${id}/decision`, {
+      method: 'PATCH',
+      user: userHrA,
+      body: { action: 'approve', comment: 'HR override' },
+    });
+    assert.equal(override.status, 200, override.text);
+    assert.equal(override.body.data.request.status, 'APPROVED');
+    assert.equal(override.body.data.request.approvals[0].status, 'APPROVED');
+    assert.equal(override.body.data.request.approvals[1].status, 'SKIPPED');
+  });
+
+  it('routes requests without a manager straight to HR', async () => {
+    const created = await submitLeave(userEmployeeA2, '2026-12-04', '2026-12-07');
+    assert.equal(created.status, 201, created.text);
+    assert.equal(created.body.data.request.approvals.length, 1);
+    assert.equal(created.body.data.request.approvals[0].tier, 'HR');
+    assert.equal(created.body.data.request.currentStage, 'HR');
+  });
+
+  it('rejects self-approval and unauthorized decisions', async () => {
+    const own = await submitLeave(userHrA, '2026-12-08', '2026-12-09');
+    const selfDecision = await api(`/api/leave-requests/${own.body.data.request.id}/decision`, {
+      method: 'PATCH',
+      user: userHrA,
+      body: { action: 'approve' },
+    });
+    assert.equal(selfDecision.status, 403);
+    assert.equal(selfDecision.body.error.code, 'LEAVE_SELF_APPROVAL');
+
+    const other = await submitLeave(userEmployeeA2, '2026-12-10', '2026-12-11');
+    const employeeDecision = await api(`/api/leave-requests/${other.body.data.request.id}/decision`, {
+      method: 'PATCH',
+      user: userEmployeeA1,
+      body: { action: 'approve' },
+    });
+    assert.equal(employeeDecision.status, 403);
+    assert.equal(employeeDecision.body.error.code, 'LEAVE_DECISION_FORBIDDEN');
+
+    const crossTenant = await api(`/api/leave-requests/${other.body.data.request.id}/decision`, {
+      method: 'PATCH',
+      user: userHrB,
+      body: { action: 'approve' },
+    });
+    assert.equal(crossTenant.status, 404);
+  });
+
+  it('cancels pending and approved requests but not rejected ones', async () => {
+    const pending = await submitLeave(userEmployeeA1, '2026-12-14', '2026-12-15');
+    const cancelled = await api(`/api/leave-requests/${pending.body.data.request.id}/cancel`, {
+      method: 'POST',
+      user: userEmployeeA1,
+    });
+    assert.equal(cancelled.status, 200, cancelled.text);
+    assert.equal(cancelled.body.data.request.status, 'CANCELLED');
+    assert.ok(cancelled.body.data.request.approvals.every((a: any) => a.status === 'SKIPPED'));
+
+    const again = await api(`/api/leave-requests/${pending.body.data.request.id}/cancel`, {
+      method: 'POST',
+      user: userEmployeeA1,
+    });
+    assert.equal(again.status, 409);
+    assert.equal(again.body.error.code, 'LEAVE_NOT_CANCELLABLE');
+
+    const rejected = await submitLeave(userEmployeeA1, '2026-12-16', '2026-12-17');
+    await api(`/api/leave-requests/${rejected.body.data.request.id}/decision`, {
+      method: 'PATCH',
+      user: userManagerA,
+      body: { action: 'reject' },
+    });
+    const rejectedCancel = await api(`/api/leave-requests/${rejected.body.data.request.id}/cancel`, {
+      method: 'POST',
+      user: userEmployeeA1,
+    });
+    assert.equal(rejectedCancel.status, 409);
+  });
+
+  it('excludes holidays from leave working days', async () => {
+    const holiday = await api('/api/holidays', {
+      method: 'POST',
+      body: { date: '2026-12-25', name: 'Christmas' },
+    });
+    assert.equal(holiday.status, 201, holiday.text);
+
+    const created = await submitLeave(userEmployeeA1, '2026-12-21', '2026-12-25');
+    assert.equal(created.status, 201, created.text);
+    assert.equal(created.body.data.request.totalDays, '4.0');
+
+    const empty = await submitLeave(userEmployeeA1, '2026-12-26', '2026-12-27');
+    assert.equal(empty.status, 400);
+    assert.equal(empty.body.error.code, 'LEAVE_NO_WORKING_DAYS');
   });
 });

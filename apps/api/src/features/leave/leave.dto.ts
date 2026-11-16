@@ -118,10 +118,3 @@ export function toLeaveDto(
     createdAt: row.createdAt.toISOString(),
   };
 }
-
-export function totalDays(start: string, end: string): string {
-  const ms =
-    new Date(`${end}T00:00:00Z`).getTime() -
-    new Date(`${start}T00:00:00Z`).getTime();
-  return (Math.floor(ms / 86400000) + 1).toFixed(1);
-}

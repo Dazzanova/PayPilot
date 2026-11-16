@@ -39,9 +39,6 @@ export const leaveDecisionSchema = z
   })
   .strict();
 
-// Deprecated alias retained until the review route is replaced in Task 8.
-export const leaveReviewSchema = leaveDecisionSchema;
-
 export const holidayCreateSchema = z
   .object({
     date: dateString,
@@ -67,7 +64,6 @@ export const holidayListQuerySchema = z.object({
 export type LeaveListQuery = z.infer<typeof leaveListQuerySchema>;
 export type LeaveCreateInput = z.infer<typeof leaveCreateSchema>;
 export type LeaveDecisionInput = z.infer<typeof leaveDecisionSchema>;
-export type LeaveReviewInput = LeaveDecisionInput;
 export type HolidayCreateInput = z.infer<typeof holidayCreateSchema>;
 export type HolidayUpdateInput = z.infer<typeof holidayUpdateSchema>;
 export type HolidayListQuery = z.infer<typeof holidayListQuerySchema>;

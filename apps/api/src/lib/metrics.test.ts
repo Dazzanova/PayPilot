@@ -110,6 +110,7 @@ describe('metric definitions', () => {
       'paypilot_attendance_punches_total',
       'paypilot_leave_requests_created_total',
       'paypilot_leave_reviews_total',
+      'paypilot_leave_cancellations_total',
       'paypilot_payroll_imports_total',
       'paypilot_db_up',
       'paypilot_db_probe_duration_seconds',

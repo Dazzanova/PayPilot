@@ -62,6 +62,12 @@ export const leaveReviewsTotal = new Counter({
   registers: [register],
 });
 
+export const leaveCancellationsTotal = new Counter({
+  name: 'paypilot_leave_cancellations_total',
+  help: 'Committed leave cancellations.',
+  registers: [register],
+});
+
 export const payrollImportsTotal = new Counter({
   name: 'paypilot_payroll_imports_total',
   help: 'Persisted payroll import batches by status.',
@@ -172,6 +178,7 @@ export function initializeBusinessMetricSeries(): void {
   for (const decision of ['approve', 'reject'] as const) {
     leaveReviewsTotal.inc({ decision }, 0);
   }
+  leaveCancellationsTotal.inc(0);
   for (const status of ['COMPLETED', 'FAILED'] as const) {
     payrollImportsTotal.inc({ status }, 0);
   }
