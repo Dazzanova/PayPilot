@@ -234,6 +234,8 @@ export interface EmployeeDto {
   departmentName: string | null;
   officeLocationId: string | null;
   userId: string | null;
+  managerId: string | null;
+  managerName: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -265,6 +267,7 @@ export interface EmployeeCreateInput {
   phone?: string | null;
   jobTitle: string;
   departmentId?: string | null;
+  managerId?: string | null;
   employmentType: EmploymentType;
   joinedAt: string;
   baseSalary: string;
@@ -431,6 +434,18 @@ export interface AttendanceListResult {
   summary: { present: number; remote: number; halfDay: number; onLeave: number; absent: number };
 }
 
+export type LeaveApprovalTier = 'MANAGER' | 'HR';
+export type LeaveApprovalStepStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SKIPPED';
+
+export interface LeaveApprovalStep {
+  tier: LeaveApprovalTier;
+  sequence: number;
+  status: LeaveApprovalStepStatus;
+  approverEmail: string | null;
+  comment: string | null;
+  decidedAt: string | null;
+}
+
 export interface LeaveRequestDto {
   id: string;
   employeeId: string;
@@ -443,8 +458,13 @@ export interface LeaveRequestDto {
   totalDays: string;
   reason: string;
   status: LeaveStatus;
+  currentStage: LeaveApprovalTier | null;
+  canDecide: boolean;
+  approvals: LeaveApprovalStep[];
   reviewedByEmail: string | null;
   reviewedAt: string | null;
+  cancelledByEmail: string | null;
+  cancelledAt: string | null;
   createdAt: string;
 }
 
@@ -452,4 +472,12 @@ export interface LeaveListResult {
   requests: LeaveRequestDto[];
   pagination: Pagination;
   summary: { pending: number; approved: number; rejected: number; cancelled: number };
+}
+
+export interface Holiday {
+  id: string;
+  date: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
 }
