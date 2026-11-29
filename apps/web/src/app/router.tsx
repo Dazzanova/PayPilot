@@ -6,7 +6,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
 // Lazy load pages for code splitting
-const DashboardPage = lazy(() => import('../pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const HomeDashboardPage = lazy(() => import('../pages/HomeDashboardPage').then(m => ({ default: m.HomeDashboardPage })));
 const EmployeesPage = lazy(() => import('../pages/EmployeesPage').then(m => ({ default: m.EmployeesPage })));
 const AttendancePage = lazy(() => import('../pages/AttendancePage').then(m => ({ default: m.AttendancePage })));
 const LeavePage = lazy(() => import('../pages/LeavePage').then(m => ({ default: m.LeavePage })));
@@ -42,7 +42,7 @@ export const router = createBrowserRouter([
         index: true,
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <DashboardPage />
+            <HomeDashboardPage />
           </Suspense>
         ),
       },

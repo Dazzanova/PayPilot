@@ -29,7 +29,7 @@ const navItems: NavItem[] = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard },
   { label: 'Employees', path: '/employees', icon: Users },
   { label: 'Attendance', path: '/attendance', icon: CalendarCheck },
-  { label: 'Leave Management', path: '/leave', icon: CalendarOff, badge: '3' },
+  { label: 'Leave Management', path: '/leave', icon: CalendarOff },
   { label: 'Payroll', path: '/payroll', icon: Banknote },
   { label: 'My Payslips', path: '/payroll/my-payslips', icon: Receipt },
   { label: 'Payroll Settings', path: '/payroll/settings', icon: Wallet, hrOnly: true },
@@ -128,14 +128,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           })}
         </div>
 
-        {/* Bottom Sandbox Badge */}
+        {/* Signed-in identity */}
         <div className="p-3 m-3 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs text-slate-400">
-          <div className="flex items-center gap-2 text-amber-400 font-semibold mb-1">
+          <div className="flex items-center gap-2 text-slate-200 font-semibold mb-1">
             <ShieldAlert className="w-4 h-4" />
-            <span>Sandbox Mode</span>
+            <span>{user?.role.replace(/_/g, ' ') ?? 'No role'}</span>
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-400">
-            Multi-tenant architecture initialized. Role: HR Manager (Demo).
+          <p className="text-[11px] leading-relaxed text-slate-400 truncate">
+            {user?.email ?? 'Not signed in'}
           </p>
         </div>
       </aside>
