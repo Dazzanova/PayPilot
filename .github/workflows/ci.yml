@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      # Prisma needs datasource values for validation and client generation;
+      # these checks do not connect to a database.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/paypilot?schema=public
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/paypilot?schema=public
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npm run prisma:validate
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+
+      - name: Typecheck application
+        run: npm run typecheck
+
+      - name: Typecheck API tests
+        run: npm run typecheck:tests --workspace=apps/api
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build applications
+        run: npm run build
