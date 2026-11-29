@@ -4,9 +4,11 @@ import { UserRole } from '@prisma/client';
 import { requireAuth, requireRole, tenantRouteHandler } from '../middleware/auth';
 import { AuthenticatedRequest } from '../types/auth';
 import { HttpError } from '../lib/httpError';
+import { getKeycloakAdmin, requireKeycloakAdmin } from '../lib/keycloakAdmin';
 import {
   employeeCreateSchema,
   employeeIdSchema,
+  employeeInviteSchema,
   employeeListQuerySchema,
   employeeStatusSchema,
   employeeUpdateSchema,
@@ -15,6 +17,7 @@ import {
   changeEmployeeStatus,
   createEmployee,
   getEmployee,
+  inviteEmployee,
   listEmployees,
   updateEmployee,
 } from './employees.service';
@@ -100,9 +103,28 @@ export function createEmployeesRouter(
         organizationId,
         userId,
         id,
-        status
+        status,
+        getKeycloakAdmin() ?? undefined
       );
       return { body: { success: true, data: { employee } } };
+    })
+  );
+
+  router.post(
+    '/:id/invite',
+    tenantRouteHandler(async (req, tx) => {
+      const { organizationId, userId } = actor(req);
+      const id = parse(employeeIdSchema, req.params.id);
+      const { role } = parse(employeeInviteSchema, req.body);
+      const result = await inviteEmployee(
+        tx,
+        organizationId,
+        userId,
+        id,
+        role,
+        requireKeycloakAdmin()
+      );
+      return { status: 201, body: { success: true, data: result } };
     })
   );
 

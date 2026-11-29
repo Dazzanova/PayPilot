@@ -5,8 +5,11 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
+const HR_ROLES = ['SUPER_ADMIN', 'ADMIN', 'HR_MANAGER'] as const;
+const PAYROLL_READ_ROLES = [...HR_ROLES, 'MANAGER'] as const;
+
 // Lazy load pages for code splitting
-const DashboardPage = lazy(() => import('../pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const HomeDashboardPage = lazy(() => import('../pages/HomeDashboardPage').then(m => ({ default: m.HomeDashboardPage })));
 const EmployeesPage = lazy(() => import('../pages/EmployeesPage').then(m => ({ default: m.EmployeesPage })));
 const AttendancePage = lazy(() => import('../pages/AttendancePage').then(m => ({ default: m.AttendancePage })));
 const LeavePage = lazy(() => import('../pages/LeavePage').then(m => ({ default: m.LeavePage })));
@@ -42,7 +45,7 @@ export const router = createBrowserRouter([
         index: true,
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <DashboardPage />
+            <HomeDashboardPage />
           </Suspense>
         ),
       },
@@ -50,7 +53,7 @@ export const router = createBrowserRouter([
         path: 'employees',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <EmployeesPage />
+            <ProtectedRoute allowedRoles={HR_ROLES}><EmployeesPage /></ProtectedRoute>
           </Suspense>
         ),
       },
@@ -74,7 +77,7 @@ export const router = createBrowserRouter([
         path: 'payroll',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <PayrollPage />
+            <ProtectedRoute allowedRoles={PAYROLL_READ_ROLES}><PayrollPage /></ProtectedRoute>
           </Suspense>
         ),
       },
@@ -82,7 +85,7 @@ export const router = createBrowserRouter([
         path: 'payroll/imports',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <PayrollImportsPage />
+            <ProtectedRoute allowedRoles={HR_ROLES}><PayrollImportsPage /></ProtectedRoute>
           </Suspense>
         ),
       },
@@ -90,7 +93,7 @@ export const router = createBrowserRouter([
         path: 'payroll/imports/:id',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <PayrollImportDetailPage />
+            <ProtectedRoute allowedRoles={HR_ROLES}><PayrollImportDetailPage /></ProtectedRoute>
           </Suspense>
         ),
       },
@@ -98,7 +101,7 @@ export const router = createBrowserRouter([
         path: 'payroll/runs/:id',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <PayrollRunDetailPage />
+            <ProtectedRoute allowedRoles={PAYROLL_READ_ROLES}><PayrollRunDetailPage /></ProtectedRoute>
           </Suspense>
         ),
       },
@@ -114,7 +117,7 @@ export const router = createBrowserRouter([
         path: 'payroll/settings',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <PayrollSettingsPage />
+            <ProtectedRoute allowedRoles={HR_ROLES}><PayrollSettingsPage /></ProtectedRoute>
           </Suspense>
         ),
       },
@@ -126,7 +129,7 @@ export const router = createBrowserRouter([
         path: 'departments',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <DepartmentsPage />
+            <ProtectedRoute allowedRoles={HR_ROLES}><DepartmentsPage /></ProtectedRoute>
           </Suspense>
         ),
       },
@@ -134,7 +137,7 @@ export const router = createBrowserRouter([
         path: 'settings',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <SettingsPage />
+            <ProtectedRoute allowedRoles={HR_ROLES}><SettingsPage /></ProtectedRoute>
           </Suspense>
         ),
       },

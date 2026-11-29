@@ -24,7 +24,7 @@ import type {
 
 type Tx = Prisma.TransactionClient;
 
-const INCLUDE = {
+export const LEAVE_INCLUDE = {
   employee: {
     select: {
       firstName: true,
@@ -82,7 +82,7 @@ export async function requireOwnEmployee(
   return employee;
 }
 
-function awaitingFilter(viewer: LeaveViewer): Prisma.LeaveRequestWhereInput {
+export function awaitingFilter(viewer: LeaveViewer): Prisma.LeaveRequestWhereInput {
   if (isHrRole(viewer.role)) {
     return {
       status: LeaveStatus.PENDING,
@@ -162,7 +162,7 @@ export async function listLeaveRequests(
     tx.leaveRequest.count({ where }),
     tx.leaveRequest.findMany({
       where,
-      include: INCLUDE,
+      include: LEAVE_INCLUDE,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
@@ -282,7 +282,7 @@ export async function createLeaveRequest(
         create: chain.map((step) => ({ ...step, organizationId })),
       },
     },
-    include: INCLUDE,
+    include: LEAVE_INCLUDE,
   });
 
   await tx.auditLog.create({
@@ -428,7 +428,7 @@ export async function decideLeaveRequest(
 
   const request = await tx.leaveRequest.findFirstOrThrow({
     where: { id: requestId, organizationId },
-    include: INCLUDE,
+    include: LEAVE_INCLUDE,
   });
 
   await tx.auditLog.create({
@@ -522,7 +522,7 @@ export async function cancelLeaveRequest(
 
   const request = await tx.leaveRequest.findFirstOrThrow({
     where: { id: requestId, organizationId },
-    include: INCLUDE,
+    include: LEAVE_INCLUDE,
   });
 
   await tx.auditLog.create({

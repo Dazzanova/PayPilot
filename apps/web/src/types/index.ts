@@ -234,6 +234,9 @@ export interface EmployeeDto {
   departmentName: string | null;
   officeLocationId: string | null;
   userId: string | null;
+  accountEmail: string | null;
+  accountRole: UserRole | null;
+  accountActive: boolean | null;
   managerId: string | null;
   managerName: string | null;
   createdAt: string;
@@ -277,6 +280,20 @@ export interface EmployeeCreateInput {
 }
 
 export type EmployeeUpdateInput = Partial<EmployeeCreateInput>;
+
+export interface EmployeeInviteInput {
+  role: 'EMPLOYEE' | 'MANAGER';
+}
+
+export interface EmployeeInviteResult {
+  employee: EmployeeDto;
+  account: {
+    userId: string;
+    email: string;
+    role: UserRole;
+    temporaryPassword: string;
+  };
+}
 
 export interface EmployeeFilters {
   page?: number;
@@ -480,4 +497,48 @@ export interface Holiday {
   name: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DashboardDto {
+  scope: 'ORGANIZATION' | 'TEAM' | 'SELF';
+  today: string;
+  headcount: {
+    total: number;
+    active: number;
+    onLeave: number;
+    suspended: number;
+    terminated: number;
+  } | null;
+  attendance: {
+    totalEmployees: number;
+    recorded: number;
+    present: number;
+    remote: number;
+    halfDay: number;
+    onLeave: number;
+    absent: number;
+    attendanceRate: number;
+  };
+  leave: {
+    pending: number;
+    approved: number;
+    rejected: number;
+    cancelled: number;
+    awaitingMe: number;
+    recent: LeaveRequestDto[];
+  };
+  payroll: { latestRun: PayrollRunSummaryDto | null } | null;
+  me: {
+    employeeId: string;
+    employeeName: string;
+    employeeNumber: string;
+    attendanceToday: {
+      status: AttendanceStatus;
+      checkInTime: string | null;
+      checkOutTime: string | null;
+    } | null;
+    pendingLeave: number;
+    latestPayslip: PayslipDto | null;
+  } | null;
+  upcomingHolidays: Array<{ id: string; date: string; name: string }>;
 }

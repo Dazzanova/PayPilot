@@ -32,6 +32,10 @@ const envSchema = z.object({
   KEYCLOAK_ISSUER: z.string().url(),
   KEYCLOAK_AUDIENCE: z.string().min(1),
   KEYCLOAK_JWKS_URI: z.string().url().optional(),
+  KEYCLOAK_URL: z.string().url().default('http://localhost:8080'),
+  KEYCLOAK_REALM: z.string().min(1).default('paypilot'),
+  KEYCLOAK_ADMIN_CLIENT_ID: z.string().min(1).optional(),
+  KEYCLOAK_ADMIN_CLIENT_SECRET: z.string().min(1).optional(),
   HOST: z.string().min(1).default('0.0.0.0'),
   METRICS_TOKEN_FILE: z.string().min(1).default('./.secrets/paypilot_metrics_token'),
 });
@@ -63,6 +67,10 @@ if (!parsedEnv.success) {
         process.env.KEYCLOAK_ISSUER ?? 'http://localhost:8080/realms/paypilot',
       KEYCLOAK_AUDIENCE: process.env.KEYCLOAK_AUDIENCE ?? 'paypilot-api',
       KEYCLOAK_JWKS_URI: process.env.KEYCLOAK_JWKS_URI,
+      KEYCLOAK_URL: process.env.KEYCLOAK_URL ?? 'http://localhost:8080',
+      KEYCLOAK_REALM: process.env.KEYCLOAK_REALM ?? 'paypilot',
+      KEYCLOAK_ADMIN_CLIENT_ID: process.env.KEYCLOAK_ADMIN_CLIENT_ID,
+      KEYCLOAK_ADMIN_CLIENT_SECRET: process.env.KEYCLOAK_ADMIN_CLIENT_SECRET,
       HOST: process.env.HOST ?? '0.0.0.0',
       METRICS_TOKEN_FILE:
         process.env.METRICS_TOKEN_FILE ?? './.secrets/paypilot_metrics_token',

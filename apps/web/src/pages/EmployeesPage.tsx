@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Loader2,
   ShieldAlert,
+  UserPlus,
 } from 'lucide-react';
 import { Card, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -25,6 +26,7 @@ import {
 import { EmptyState } from '../components/ui/EmptyState';
 import { EmployeeFormModal } from '../components/employees/EmployeeFormModal';
 import { EmployeeStatusDialog } from '../components/employees/EmployeeStatusDialog';
+import { InviteAccountDialog } from '../components/employees/InviteAccountDialog';
 import { ApiError } from '../lib/api';
 import { listDepartments, listEmployees } from '../lib/employees';
 import { formatCurrency, formatDate } from '../lib/utils';
@@ -62,6 +64,7 @@ export const EmployeesPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EmployeeDto | null>(null);
   const [statusTarget, setStatusTarget] = useState<EmployeeDto | null>(null);
+  const [inviteTarget, setInviteTarget] = useState<EmployeeDto | null>(null);
 
   // Ignore responses from superseded queries so fast filter changes cannot
   // render an older result over a newer one.
@@ -343,6 +346,24 @@ export const EmployeesPage: React.FC = () => {
                           <div className="text-[11px] text-slate-400 flex items-center gap-1">
                             <Mail className="w-3 h-3" /> {employee.email}
                           </div>
+                          <div className="mt-1">
+                            {employee.accountRole ? (
+                              <Badge
+                                variant={
+                                  employee.accountActive ? 'success' : 'neutral'
+                                }
+                                size="sm"
+                              >
+                                {employee.accountRole === 'MANAGER'
+                                  ? 'Manager account'
+                                  : 'Employee account'}
+                              </Badge>
+                            ) : (
+                              <span className="text-[10px] text-slate-400">
+                                No account
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </TableCell>
@@ -397,6 +418,17 @@ export const EmployeesPage: React.FC = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center gap-1">
+                        {!employee.userId && employee.status !== 'TERMINATED' && (
+                          <button
+                            type="button"
+                            onClick={() => setInviteTarget(employee)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            aria-label={`Invite ${employee.firstName} ${employee.lastName}`}
+                            title="Invite employee account"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openEdit(employee)}
@@ -490,6 +522,13 @@ export const EmployeesPage: React.FC = () => {
         employee={statusTarget}
         onClose={() => setStatusTarget(null)}
         onSaved={() => void load()}
+      />
+
+      <InviteAccountDialog
+        key={inviteTarget?.id ?? 'none'}
+        employee={inviteTarget}
+        onClose={() => setInviteTarget(null)}
+        onInvited={() => void load()}
       />
     </div>
   );

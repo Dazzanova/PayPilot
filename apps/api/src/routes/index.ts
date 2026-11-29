@@ -3,6 +3,7 @@ import { healthRouter } from './health.routes';
 import { authRouter } from './auth.routes';
 import { employeesRouter } from './employees.routes';
 import { departmentsRouter } from './departments.routes';
+import { dashboardRouter } from '../features/dashboard/dashboard.routes';
 import { payrollImportsRouter } from '../features/payrollImport/payrollImport.routes';
 import { attendanceRouter } from '../features/attendance/attendance.routes';
 import { leaveRouter } from '../features/leave/leave.routes';
@@ -22,6 +23,7 @@ export const apiRouter = Router();
 
 apiRouter.use('/health', healthRouter);
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/employees', employeesRouter);
 apiRouter.use('/departments', departmentsRouter);
 apiRouter.use('/payroll-imports', payrollImportsRouter);

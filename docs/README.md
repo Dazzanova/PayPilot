@@ -6,7 +6,9 @@
 |---|---|
 | [architecture.md](./architecture.md) | Current system boundaries, data model, and security architecture |
 | [authentication.md](./authentication.md) | Keycloak OIDC, PKCE, JWKS verification, provisioning, and troubleshooting |
+| [DEMO.md](./DEMO.md) | Presentation startup checklist, demo credentials, traffic generation, Grafana guidance, and recovery |
 | [RLS-IMPLEMENTATION.md](./RLS-IMPLEMENTATION.md) | Native PostgreSQL RLS roles, policies, identity lookup, and tests |
+| [OBSERVABILITY.md](./OBSERVABILITY.md) | Prometheus metrics, Grafana dashboards, alerts, and troubleshooting |
 
 ## Historical snapshots
 

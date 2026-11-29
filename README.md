@@ -111,6 +111,8 @@ Replace every `change-me` value in `.env` with a strong, unique secret. The file
 - `KEYCLOAK_ADMIN_PASSWORD`
 - `KEYCLOAK_DEV_USER_PASSWORD`
 
+For a repeatable presentation setup, use the [presentation runbook](docs/DEMO.md). It covers the idempotent demo seed, preflight checks, authenticated Grafana traffic, and recovery steps.
+
 Connection strings in `.env` must embed the same role credentials:
 
 ```ini
@@ -215,6 +217,7 @@ Sign in at http://localhost:5173/login with the provisioned email and developmen
 | `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID` | Keycloak server and public client |
 | `KEYCLOAK_ISSUER`, `KEYCLOAK_AUDIENCE` | Exact JWT issuer and API audience |
 | `KEYCLOAK_JWKS_URI` | Optional JWKS override; defaults to issuer `/protocol/openid-connect/certs` |
+| `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` | Confidential service-account client used to invite employees |
 | `KEYCLOAK_DEV_USER_PASSWORD` | Development-only password used by provisioning |
 | `VITE_API_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, `VITE_KEYCLOAK_CLIENT_ID` | Frontend build-time configuration |
 | `PROMETHEUS_PORT`, `GRAFANA_PORT` | Localhost-bound Prometheus and Grafana ports |
@@ -464,7 +467,54 @@ The old `PATCH /leave-requests/:id/review` endpoint is replaced by
 
 ---
 
-## 14. API Endpoints
+## 14. Employee Accounts & Dashboard
+
+HR invites an employee from the **Employee Directory** using the invite action on
+any employee row without an account. The dialog asks for the account role
+(`EMPLOYEE` or `MANAGER`) and returns a one-time temporary password.
+
+- The account is created in Keycloak through the confidential `paypilot-admin`
+  service-account client, then linked to the employee by the exact Keycloak
+  subject. There is no email auto-linking at login.
+- The temporary password is shown once in the dialog and is never logged,
+  stored, or written to the audit log. Keycloak marks it as temporary so the
+  employee must change it at first sign-in.
+- If an unlinked PayPilot user already exists for that email in the same
+  organization, it is reused instead of duplicated. Inviting an email that
+  belongs to another organization or to another employee fails with `409`.
+- Changing an employee to `TERMINATED` deactivates the linked user and disables
+  the Keycloak account (best effort). Re-activating reverses both.
+
+New and updated Keycloak volumes both need the admin client. The realm import
+creates it on a fresh volume; for an existing volume run:
+
+```bash
+npm run setup:keycloak-admin
+```
+
+The script is idempotent and grants `view-users`, `query-users`, and
+`manage-users` from `realm-management` to the service account. The API reads
+`KEYCLOAK_ADMIN_CLIENT_ID` and `KEYCLOAK_ADMIN_CLIENT_SECRET`; when either is
+missing, invitations return `503 ACCOUNT_PROVISIONING_UNAVAILABLE` and the rest
+of the app keeps working.
+
+The home page at `/` is a live, role-aware dashboard from `GET /api/dashboard`:
+
+- **HR** (`SUPER_ADMIN`, `ADMIN`, `HR_MANAGER`) sees organization headcount,
+  today's attendance, leave counts, the latest payroll run, and upcoming
+  holidays.
+- **Managers** see their team's attendance, pending team leave, the requests
+  awaiting their approval, and their own day.
+- **Employees** see only their own attendance, pending leave, latest payslip, and
+  upcoming holidays. Users without a linked employee profile are prompted to ask
+  HR for an invitation.
+
+`/settings` is read-only: it shows the signed-in user and organization, not
+editable configuration.
+
+---
+
+## 15. API Endpoints
 
 ### Public
 
@@ -484,6 +534,8 @@ The old `PATCH /leave-requests/:id/review` endpoint is replaced by
 | `POST` | `/api/employees` | Create an employee |
 | `PATCH` | `/api/employees/:id` | Update employee fields |
 | `PATCH` | `/api/employees/:id/status` | Change employee status |
+| `POST` | `/api/employees/:id/invite` | Invite an employee and return the one-time password |
+| `GET` | `/api/dashboard` | Role-aware dashboard summary for the signed-in user |
 | `GET` | `/api/departments` | Departments for the current organization |
 | `POST` | `/api/payroll-imports` | Upload a `text/csv` payroll register with `X-File-Name` |
 | `GET` | `/api/payroll-imports` | Paginated import history with optional `status` |
@@ -517,7 +569,7 @@ The web app exposes **Payroll Imports** at `/payroll/imports` with upload, histo
 
 ---
 
-## 15. Next Implementation Milestones
+## 16. Next Implementation Milestones
 
 1. ~~**Authentication & tenant isolation:**~~ Complete — Keycloak OIDC, JWKS verification, provider-neutral identity mapping, native PostgreSQL RLS.
 2. ~~**Employee Directory CRUD:**~~ Complete — validated API, tenant-scoped service, RLS enforcement, audit logging, live UI with create/edit and status changes.
@@ -525,3 +577,4 @@ The web app exposes **Payroll Imports** at `/payroll/imports` with upload, histo
 4. ~~**Attendance System:**~~ Complete — optional geofence enforcement, multi-office locations, device flags, organization-timezone work dates, and CSV timesheet export.
 5. ~~**Leave Approval Engine:**~~ Complete — manager→HR approval chain with per-step history, employee cancellation, and an org-wide holiday calendar that drives leave and payroll working days.
 6. ~~**Payroll Calculation Engine:**~~ Complete — salary-plus-attendance proration, configurable flat-rate deductions, guarded run lifecycle, structured payslips, and CSV export. India statutory deductions (PF, ESI, professional tax, new-regime TDS) are effective-dated and configurable from **Payroll Settings**. PDF payslips, employer contributions, and old-regime tax planning remain future work.
+7. ~~**Self-Service Accounts & Live Dashboard:**~~ Complete — HR invitations create linked Keycloak accounts with a one-time temporary password, status changes sync the account, and `/` shows role-aware live data for HR, managers, and employees.

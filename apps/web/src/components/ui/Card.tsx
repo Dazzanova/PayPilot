@@ -9,7 +9,7 @@ export const Card: React.FC<CardProps> = ({ children, className, ...props }) => 
   return (
     <div
       className={cn(
-        'bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden',
+        'bg-surface rounded-xl border border-slate-300/80 shadow-panel overflow-hidden',
         className
       )}
       {...props}
@@ -22,7 +22,7 @@ export const Card: React.FC<CardProps> = ({ children, className, ...props }) => 
 export const CardHeader: React.FC<CardProps> = ({ children, className, ...props }) => {
   return (
     <div
-      className={cn('px-6 py-4.5 border-b border-slate-100 flex items-center justify-between', className)}
+      className={cn('px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3', className)}
       {...props}
     >
       {children}
@@ -36,7 +36,7 @@ export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({
   ...props
 }) => {
   return (
-    <h3 className={cn('text-base font-semibold text-slate-900', className)} {...props}>
+    <h3 className={cn('text-sm sm:text-base font-semibold text-slate-900 tracking-tight', className)} {...props}>
       {children}
     </h3>
   );
@@ -56,7 +56,7 @@ export const CardDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement
 
 export const CardContent: React.FC<CardProps> = ({ children, className, ...props }) => {
   return (
-    <div className={cn('p-6', className)} {...props}>
+    <div className={cn('p-5 sm:p-6', className)} {...props}>
       {children}
     </div>
   );
@@ -65,7 +65,7 @@ export const CardContent: React.FC<CardProps> = ({ children, className, ...props
 export const CardFooter: React.FC<CardProps> = ({ children, className, ...props }) => {
   return (
     <div
-      className={cn('px-6 py-3.5 bg-slate-50/75 border-t border-slate-100 text-xs text-slate-500', className)}
+      className={cn('px-5 sm:px-6 py-3.5 bg-surface-muted border-t border-slate-200 text-xs text-slate-500', className)}
       {...props}
     >
       {children}
