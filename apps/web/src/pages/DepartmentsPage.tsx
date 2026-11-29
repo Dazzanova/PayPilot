@@ -45,8 +45,8 @@ export const DepartmentsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Departments & Divisions</h2>
-          <p className="text-xs text-slate-500 mt-1">Organization departments loaded from the database.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Departments</h1>
+          <p className="mt-1 text-sm text-slate-500">Teams and their place in your organization.</p>
         </div>
         <Button variant="outline" icon={<RefreshCw className="w-4 h-4" />} onClick={() => void load()} disabled={loading}>Refresh</Button>
       </div>

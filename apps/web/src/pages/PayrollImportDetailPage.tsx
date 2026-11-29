@@ -291,9 +291,9 @@ export const PayrollImportDetailPage: React.FC = () => {
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Payroll Imports
           </Link>
-          <h2 className="text-xl font-bold text-slate-900 mt-2 break-all">
+          <h1 className="mt-2 break-all text-2xl font-semibold tracking-tight text-slate-900">
             {batch.originalFilename}
-          </h2>
+          </h1>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <PayrollImportStatusBadge batch={batch} />
             <span className="text-[11px] text-slate-500">
@@ -335,22 +335,20 @@ export const PayrollImportDetailPage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <section aria-label="Import validation summary" className="grid grid-cols-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-surface sm:grid-cols-5 sm:divide-x sm:divide-y-0">
         {[
-          { label: 'Data rows', value: batch.rowCount, tone: 'text-slate-900' },
-          { label: 'Valid', value: batch.validRowCount, tone: 'text-emerald-600' },
-          { label: 'Invalid', value: batch.invalidRowCount, tone: 'text-rose-600' },
-          { label: 'Errors', value: batch.errorCount, tone: 'text-rose-600' },
-          { label: 'Warnings', value: batch.warningCount, tone: 'text-amber-600' },
-        ].map((card) => (
-          <Card key={card.label} className="p-4">
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              {card.label}
-            </p>
-            <p className={`text-2xl font-bold mt-1 ${card.tone}`}>{card.value}</p>
-          </Card>
+          { label: 'Rows', value: batch.rowCount, tone: 'text-slate-900' },
+          { label: 'Valid', value: batch.validRowCount, tone: 'text-emerald-700' },
+          { label: 'Invalid', value: batch.invalidRowCount, tone: 'text-rose-700' },
+          { label: 'Errors', value: batch.errorCount, tone: 'text-rose-700' },
+          { label: 'Warnings', value: batch.warningCount, tone: 'text-amber-700' },
+        ].map((item) => (
+          <div key={item.label} className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs font-medium text-slate-500">{item.label}</p>
+            <p className={`mt-1 text-xl font-semibold tabular-nums ${item.tone}`}>{item.value}</p>
+          </div>
         ))}
-      </div>
+      </section>
 
       <Card className="p-4">
         <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">

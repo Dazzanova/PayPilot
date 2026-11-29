@@ -2,13 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Calendar,
   CalendarDays,
-  CheckCircle,
-  Clock,
+
   Loader2,
   Plus,
   RefreshCw,
   ShieldAlert,
-  XCircle,
+
 } from 'lucide-react';
 import { Card, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -152,13 +151,12 @@ export const LeavePage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Leave Requests</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Submit time-off requests, follow approvals, and manage the holiday
-            calendar.
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Leave</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Request time away and review approval decisions.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isHr && (
             <Button
               variant="outline"
@@ -188,44 +186,21 @@ export const LeavePage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-amber-600">
-            <Clock className="w-4 h-4" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              Pending
-            </span>
+      <section aria-label="Leave request summary" className="grid grid-cols-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {[
+          { label: 'Pending', value: data?.summary.pending ?? 0 },
+          { label: 'Approved', value: data?.summary.approved ?? 0 },
+          { label: 'Rejected', value: data?.summary.rejected ?? 0 },
+        ].map((item) => (
+          <div key={item.label} className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs font-medium text-slate-500">{item.label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{item.value}</p>
           </div>
-          <p className="text-2xl font-bold text-slate-900 mt-2">
-            {data?.summary.pending ?? 0}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-emerald-600">
-            <CheckCircle className="w-4 h-4" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              Approved
-            </span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900 mt-2">
-            {data?.summary.approved ?? 0}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-rose-600">
-            <XCircle className="w-4 h-4" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              Rejected
-            </span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900 mt-2">
-            {data?.summary.rejected ?? 0}
-          </p>
-        </Card>
-      </div>
+        ))}
+      </section>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-surface-muted/70 p-4">
           <div className="flex items-center gap-2 text-slate-600">
             <Calendar className="w-4 h-4" />
             <span className="text-xs font-semibold">Leave requests</span>
@@ -242,11 +217,12 @@ export const LeavePage: React.FC = () => {
               </label>
             )}
             <select
+              aria-label="Filter by leave type"
               value={typeFilter}
               onChange={(event) =>
                 setTypeFilter(event.target.value as 'ALL' | LeaveType)
               }
-              className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+              className="min-h-10 rounded-lg border border-slate-300 bg-surface-input px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             >
               <option value="ALL">All Types</option>
               {LEAVE_TYPES.map((type) => (
@@ -256,11 +232,12 @@ export const LeavePage: React.FC = () => {
               ))}
             </select>
             <select
+              aria-label="Filter by leave status"
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as 'ALL' | LeaveStatus)
               }
-              className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+              className="min-h-10 rounded-lg border border-slate-300 bg-surface-input px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             >
               <option value="ALL">All Statuses</option>
               <option value="PENDING">Pending</option>

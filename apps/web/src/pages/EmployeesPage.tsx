@@ -28,6 +28,7 @@ import { EmployeeFormModal } from '../components/employees/EmployeeFormModal';
 import { EmployeeStatusDialog } from '../components/employees/EmployeeStatusDialog';
 import { InviteAccountDialog } from '../components/employees/InviteAccountDialog';
 import { ApiError } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
 import { listDepartments, listEmployees } from '../lib/employees';
 import { formatCurrency, formatDate } from '../lib/utils';
 import type {
@@ -47,6 +48,8 @@ const statusVariant = (status: EmployeeStatus) => {
 };
 
 export const EmployeesPage: React.FC = () => {
+  const { organization } = useAuth();
+  const currency = organization?.currency ?? 'USD';
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [departmentId, setDepartmentId] = useState('');
@@ -179,9 +182,9 @@ export const EmployeesPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Workforce Directory</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Live employee records for your organization.
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Employees</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            People, roles, and account access for your organization.
           </p>
         </div>
         <Button
@@ -193,43 +196,22 @@ export const EmployeesPage: React.FC = () => {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            Total Headcount
-          </p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
-            {summary?.total ?? '—'}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            Active Status
-          </p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">
-            {summary?.active ?? '—'}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            On Leave
-          </p>
-          <p className="text-2xl font-bold text-amber-600 mt-1">
-            {summary?.onLeave ?? '—'}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            Departments
-          </p>
-          <p className="text-2xl font-bold text-brand-600 mt-1">
-            {departments.length}
-          </p>
-        </Card>
-      </div>
+      <section aria-label="Directory summary" className="grid grid-cols-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        {[
+          { label: 'Total employees', value: summary?.total ?? '—' },
+          { label: 'Active', value: summary?.active ?? '—' },
+          { label: 'On leave', value: summary?.onLeave ?? '—' },
+          { label: 'Departments', value: departments.length },
+        ].map((item) => (
+          <div key={item.label} className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs font-medium text-slate-500">{item.label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{item.value}</p>
+          </div>
+        ))}
+      </section>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row items-center justify-between gap-3 bg-slate-50/50">
+        <div className="flex flex-col gap-3 border-b border-slate-200 bg-surface-muted/70 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:w-80">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -238,7 +220,7 @@ export const EmployeesPage: React.FC = () => {
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               aria-label="Search employees"
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500"
+              className="min-h-10 w-full rounded-lg border border-slate-300 bg-surface-input py-2 pl-9 pr-3 text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
 
@@ -251,7 +233,7 @@ export const EmployeesPage: React.FC = () => {
                 setPage(1);
               }}
               aria-label="Filter by department"
-              className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="min-h-10 rounded-lg border border-slate-300 bg-surface-input px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             >
               <option value="">All Departments</option>
               {departments.map((department) => (
@@ -267,7 +249,7 @@ export const EmployeesPage: React.FC = () => {
                 setPage(1);
               }}
               aria-label="Filter by status"
-              className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="min-h-10 rounded-lg border border-slate-300 bg-surface-input px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             >
               <option value="">All Statuses</option>
               <option value="ACTIVE">Active</option>
@@ -411,7 +393,7 @@ export const EmployeesPage: React.FC = () => {
                       </div>
                     </TableCell>
                     <TableCell className="font-medium text-slate-800 text-xs">
-                      {formatCurrency(Number(employee.baseSalary))} / mo
+                      {formatCurrency(Number(employee.baseSalary), currency)} / mo
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
                       {formatDate(employee.joinedAt)}

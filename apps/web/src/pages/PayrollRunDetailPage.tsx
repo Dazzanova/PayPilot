@@ -209,9 +209,9 @@ export const PayrollRunDetailPage: React.FC = () => {
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-slate-900">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
                 {formatDate(run.periodStart)} – {formatDate(run.periodEnd)}
-              </h2>
+              </h1>
               {statusBadge(run.status)}
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -290,10 +290,8 @@ export const PayrollRunDetailPage: React.FC = () => {
           { label: 'Net', value: run.totalNet },
         ].map((item) => (
           <Card key={item.label} className="p-4">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              {item.label}
-            </p>
-            <p className="text-2xl font-bold text-slate-900 mt-2">
+            <p className="text-xs font-medium text-slate-500">{item.label}</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
               {formatMoney(Number(item.value), run.payslips[0]?.currency ?? 'USD')}
             </p>
           </Card>
@@ -348,13 +346,13 @@ export const PayrollRunDetailPage: React.FC = () => {
                         <TableCell>{payslip.departmentName ?? '—'}</TableCell>
                         <TableCell className="text-right">{payslip.paidDays}</TableCell>
                         <TableCell className="text-right">{payslip.unpaidDays}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right tabular-nums">
                           {formatMoney(Number(payslip.grossPay), payslip.currency)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right tabular-nums">
                           {formatMoney(Number(payslip.totalDeductions), payslip.currency)}
                         </TableCell>
-                        <TableCell className="text-right font-medium">
+                        <TableCell className="text-right font-semibold tabular-nums text-slate-900">
                           {formatMoney(Number(payslip.netPay), payslip.currency)}
                         </TableCell>
                         <TableCell className="text-right">

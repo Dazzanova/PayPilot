@@ -9,7 +9,7 @@ export const Card: React.FC<CardProps> = ({ children, className, ...props }) => 
   return (
     <div
       className={cn(
-        'bg-surface rounded-xl border border-slate-300/80 shadow-panel overflow-hidden',
+        'bg-surface rounded-[10px] border border-slate-200/80 overflow-hidden',
         className
       )}
       {...props}
@@ -22,7 +22,7 @@ export const Card: React.FC<CardProps> = ({ children, className, ...props }) => 
 export const CardHeader: React.FC<CardProps> = ({ children, className, ...props }) => {
   return (
     <div
-      className={cn('px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3', className)}
+      className={cn('px-5 sm:px-6 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3', className)}
       {...props}
     >
       {children}

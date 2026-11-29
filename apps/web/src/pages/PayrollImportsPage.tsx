@@ -111,8 +111,8 @@ export const PayrollImportsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Payroll Imports</h2>
-        <p className="text-xs text-slate-500 mt-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Payroll imports</h1>
+        <p className="mt-1 text-sm text-slate-500">
           Upload payroll registers and review every validation finding before they feed
           final payroll.
         </p>

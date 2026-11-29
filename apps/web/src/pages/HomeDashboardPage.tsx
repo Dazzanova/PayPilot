@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Calendar,
   CalendarDays,
+  CheckCircle2,
   Clock,
   FileText,
   Loader2,
@@ -14,7 +14,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { StatCard } from '../components/ui/StatCard';
 import { useAuth } from '../contexts/AuthContext';
 import { ApiError } from '../lib/api';
 import { getDashboard } from '../lib/dashboard';
@@ -28,13 +27,13 @@ const leaveVariant = (status: LeaveStatus) => {
   return 'neutral' as const;
 };
 
-const attendanceLabel = (status: string) =>
-  status.replace(/_/g, ' ').toLowerCase();
+const labelFor = (value: string) =>
+  value.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (character) => character.toUpperCase());
 
 const SCOPE_COPY: Record<DashboardDto['scope'], string> = {
-  ORGANIZATION: 'Organization-wide people, attendance, leave, and payroll.',
-  TEAM: "Your team's attendance and the leave requests waiting on you.",
-  SELF: 'Your attendance, leave, and latest payslip.',
+  ORGANIZATION: 'Organization overview',
+  TEAM: 'Your team overview',
+  SELF: 'Your personal overview',
 };
 
 export const HomeDashboardPage: React.FC = () => {
@@ -50,9 +49,7 @@ export const HomeDashboardPage: React.FC = () => {
       const result = await getDashboard();
       setDashboard(result.dashboard);
     } catch (caught) {
-      setError(
-        caught instanceof ApiError ? caught.message : 'Could not load the dashboard.'
-      );
+      setError(caught instanceof ApiError ? caught.message : 'Could not load the dashboard.');
     } finally {
       setLoading(false);
     }
@@ -64,21 +61,21 @@ export const HomeDashboardPage: React.FC = () => {
 
   if (loading && !dashboard) {
     return (
-      <div className="flex items-center justify-center py-24 text-slate-500">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" />
-        <span className="text-xs">Loading your dashboard…</span>
+      <div className="flex items-center justify-center py-24 text-slate-500" role="status">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <span className="text-sm">Loading your dashboard…</span>
       </div>
     );
   }
 
   if (!dashboard) {
     return (
-      <div className="space-y-4">
-        <div className="px-3 py-2 rounded-lg text-xs border bg-rose-50 border-rose-200 text-rose-700">
+      <div className="max-w-2xl space-y-4">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
           {error ?? 'Could not load the dashboard.'}
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load()}>
-          Retry
+        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+          Try again
         </Button>
       </div>
     );
@@ -86,435 +83,288 @@ export const HomeDashboardPage: React.FC = () => {
 
   const currency = organization?.currency ?? 'USD';
   const { attendance, leave, me, upcomingHolidays } = dashboard;
+  const attendanceTotal = attendance.present + attendance.remote + attendance.halfDay + attendance.onLeave + attendance.absent;
+  const attendanceFill = Math.min(100, attendance.attendanceRate);
 
-  const cards =
-    dashboard.scope === 'ORGANIZATION'
+  const metrics = dashboard.scope === 'ORGANIZATION'
+    ? [
+        { label: 'People', value: dashboard.headcount?.total ?? 0, detail: `${dashboard.headcount?.active ?? 0} active`, icon: Users },
+        { label: 'Recorded today', value: attendance.recorded, detail: `of ${attendance.totalEmployees} people`, icon: Clock },
+        { label: 'Attendance rate', value: `${attendance.attendanceRate}%`, detail: `${attendance.present + attendance.remote} present or remote`, icon: CheckCircle2 },
+        { label: 'Awaiting review', value: leave.awaitingMe, detail: 'leave requests assigned to you', icon: CalendarDays },
+      ]
+    : dashboard.scope === 'TEAM'
       ? [
-          {
-            title: 'Headcount',
-            value: dashboard.headcount?.total ?? 0,
-            subtext: `${dashboard.headcount?.active ?? 0} active`,
-            icon: <Users className="w-5 h-5" />,
-            iconBgColor: 'bg-brand-50 text-brand-600',
-          },
-          {
-            title: 'Present today',
-            value: attendance.present + attendance.remote,
-            subtext: `${attendance.attendanceRate}% attendance rate`,
-            icon: <Clock className="w-5 h-5" />,
-            iconBgColor: 'bg-emerald-50 text-emerald-600',
-          },
-          {
-            title: 'Pending leave',
-            value: leave.pending,
-            subtext: `${leave.awaitingMe} awaiting you`,
-            icon: <Calendar className="w-5 h-5" />,
-            iconBgColor: 'bg-amber-50 text-amber-600',
-          },
-          {
-            title: 'Latest payroll',
-            value: dashboard.payroll?.latestRun
-              ? formatMoney(
-                  Number(dashboard.payroll.latestRun.totalNet),
-                  currency
-                )
-              : '—',
-            subtext: dashboard.payroll?.latestRun
-              ? `${formatDate(dashboard.payroll.latestRun.periodStart)} – ${formatDate(
-                  dashboard.payroll.latestRun.periodEnd
-                )}`
-              : 'No payroll run yet',
-            icon: <FileText className="w-5 h-5" />,
-            iconBgColor: 'bg-sky-50 text-sky-600',
-          },
+          { label: 'Team members', value: attendance.totalEmployees, detail: 'active direct reports', icon: Users },
+          { label: 'Recorded today', value: attendance.recorded, detail: `of ${attendance.totalEmployees} people`, icon: Clock },
+          { label: 'Attendance rate', value: `${attendance.attendanceRate}%`, detail: `${attendance.present + attendance.remote} present or remote`, icon: CheckCircle2 },
+          { label: 'Awaiting review', value: leave.awaitingMe, detail: 'leave requests assigned to you', icon: CalendarDays },
         ]
-      : dashboard.scope === 'TEAM'
-        ? [
-            {
-              title: 'Team size',
-              value: attendance.totalEmployees,
-              subtext: 'Active direct reports',
-              icon: <Users className="w-5 h-5" />,
-              iconBgColor: 'bg-brand-50 text-brand-600',
-            },
-            {
-              title: 'Present today',
-              value: attendance.present + attendance.remote,
-              subtext: `${attendance.attendanceRate}% attendance rate`,
-              icon: <Clock className="w-5 h-5" />,
-              iconBgColor: 'bg-emerald-50 text-emerald-600',
-            },
-            {
-              title: 'Awaiting my approval',
-              value: leave.awaitingMe,
-              subtext: 'Leave decisions',
-              icon: <Calendar className="w-5 h-5" />,
-              iconBgColor: 'bg-amber-50 text-amber-600',
-            },
-            {
-              title: 'Team leave',
-              value: leave.pending,
-              subtext: `${leave.approved} approved this period`,
-              icon: <CalendarDays className="w-5 h-5" />,
-              iconBgColor: 'bg-violet-50 text-violet-600',
-            },
-          ]
-        : [
-            {
-              title: 'My attendance today',
-              value: me?.attendanceToday
-                ? attendanceLabel(me.attendanceToday.status).replace(/^\w/, (c) =>
-                    c.toUpperCase()
-                  )
-                : 'Not marked',
-              subtext: me?.employeeNumber ?? 'No employee profile',
-              icon: <Clock className="w-5 h-5" />,
-              iconBgColor: 'bg-emerald-50 text-emerald-600',
-            },
-            {
-              title: 'My pending leave',
-              value: me?.pendingLeave ?? 0,
-              subtext: 'Requests awaiting a decision',
-              icon: <Calendar className="w-5 h-5" />,
-              iconBgColor: 'bg-amber-50 text-amber-600',
-            },
-            {
-              title: 'Latest payslip',
-              value: me?.latestPayslip
-                ? formatMoney(Number(me.latestPayslip.netPay), currency)
-                : '—',
-              subtext: me?.latestPayslip
-                ? formatDate(me.latestPayslip.payDate)
-                : 'No payslip yet',
-              icon: <Wallet className="w-5 h-5" />,
-              iconBgColor: 'bg-sky-50 text-sky-600',
-            },
-            {
-              title: 'Upcoming holidays',
-              value: upcomingHolidays.length,
-              subtext: upcomingHolidays[0]
-                ? `${upcomingHolidays[0].name} · ${formatDate(
-                    upcomingHolidays[0].date
-                  )}`
-                : 'None scheduled',
-              icon: <CalendarDays className="w-5 h-5" />,
-              iconBgColor: 'bg-violet-50 text-violet-600',
-            },
-          ];
-
-  const attendanceTotal =
-    attendance.present +
-    attendance.remote +
-    attendance.halfDay +
-    attendance.onLeave +
-    attendance.absent;
+      : [
+          { label: 'Attendance today', value: me?.attendanceToday ? labelFor(me.attendanceToday.status) : 'Not marked', detail: me?.employeeNumber ?? 'No employee profile linked', icon: Clock },
+          { label: 'Leave requests', value: me?.pendingLeave ?? 0, detail: 'waiting for a decision', icon: CalendarDays },
+          { label: 'Latest net pay', value: me?.latestPayslip ? formatMoney(Number(me.latestPayslip.netPay), currency) : '—', detail: me?.latestPayslip ? formatDate(me.latestPayslip.payDate) : 'No payslip yet', icon: Wallet },
+        ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+    <div className="space-y-7 sm:space-y-8">
+      <section className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-slate-900">Dashboard</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            {SCOPE_COPY[dashboard.scope]}{' '}
-            <span className="text-slate-400">Today is {formatDate(dashboard.today)}.</span>
-          </p>
+          <p className="mb-2 text-xs font-medium text-slate-500">{organization?.name ?? 'PayPilot'} <span className="px-1 text-slate-400">/</span> {SCOPE_COPY[dashboard.scope]}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+          <p className="mt-1.5 text-sm text-slate-500">A clear view of today’s work · {formatDate(dashboard.today)}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="brand" size="sm">
-            {dashboard.scope === 'ORGANIZATION'
-              ? 'Organization view'
-              : dashboard.scope === 'TEAM'
-                ? 'Manager view'
-                : 'Self-service view'}
-          </Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            icon={<RefreshCw className="w-3.5 h-3.5" />}
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            Refresh
-          </Button>
-        </div>
-      </div>
+        <Button variant="outline" size="sm" icon={<RefreshCw className="h-4 w-4" />} onClick={() => void load()} disabled={loading}>
+          Refresh
+        </Button>
+      </section>
 
       {error && (
-        <div className="px-3 py-2 rounded-lg text-xs border bg-rose-50 border-rose-200 text-rose-700">
-          {error}
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>Retry</Button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <StatCard key={card.title} {...card} />
+      <section aria-label="Key workforce metrics" className="grid grid-cols-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-surface sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
+        {metrics.map(({ label, value, detail, icon: Icon }) => (
+          <div key={label} className="flex min-h-[104px] items-start gap-3 px-4 py-4 sm:px-5">
+            <span className="mt-0.5 text-slate-500"><Icon className="h-[17px] w-[17px]" aria-hidden="true" /></span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-slate-500">{label}</p>
+              <p className="mt-1 text-2xl font-semibold leading-none tracking-tight tabular-nums text-slate-900">{value}</p>
+              <p className="mt-2 truncate text-xs text-slate-500">{detail}</p>
+            </div>
+          </div>
         ))}
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-5">
+        <Card className="xl:col-span-3">
           <CardHeader>
             <div>
               <CardTitle>Attendance today</CardTitle>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {attendance.recorded} of {attendance.totalEmployees} employees
-                have a record.
-              </p>
+              <p className="mt-1 text-xs text-slate-500">{attendance.recorded} records across {attendance.totalEmployees} people in your view</p>
             </div>
-            <Badge variant="info" size="sm">
-              {attendance.attendanceRate}% present
-            </Badge>
+            <Link to="/attendance" className="text-sm font-medium text-brand-300 hover:text-brand-200">Open attendance</Link>
           </CardHeader>
           <CardContent>
             {attendance.recorded === 0 ? (
-              <div className="flex min-h-40 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-surface-muted px-5 py-6 text-center">
+              <div className="flex min-h-44 flex-col items-center justify-center px-4 text-center">
                 <CalendarDays className="mb-3 h-5 w-5 text-slate-400" aria-hidden="true" />
-                <p className="text-sm font-medium text-slate-800">No attendance recorded</p>
-                <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
-                  Attendance has not been recorded for today.
-                </p>
-                <Link
-                  to="/attendance"
-                  className="mt-3 text-xs font-medium text-brand-300 underline-offset-4 hover:underline focus-visible:rounded-sm"
-                >
-                  Open attendance
-                </Link>
+                <p className="text-sm font-medium text-slate-800">No records for today yet</p>
+                <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">Today’s attendance will appear here when it has been recorded. Historical records remain available in Attendance.</p>
+                <Link to="/attendance" className="mt-3 text-sm font-medium text-brand-300 hover:underline">View attendance records</Link>
               </div>
             ) : (
               <>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                  <div
-                    className="h-full bg-brand-500"
-                    style={{
-                      width: `${(attendance.present / Math.max(1, attendanceTotal)) * 100}%`,
-                    }}
-                  />
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-3xl font-semibold tracking-tight tabular-nums text-slate-900">{attendance.attendanceRate}%</p>
+                    <p className="mt-1 text-xs text-slate-500">attendance rate from today’s records</p>
+                  </div>
+                  <div className="hidden text-right sm:block">
+                    <p className="text-sm font-medium text-slate-700">{attendance.present + attendance.remote} present or remote</p>
+                    <p className="mt-1 text-xs text-slate-500">{attendance.recorded} of {attendance.totalEmployees} recorded</p>
+                  </div>
                 </div>
-                <div className="mt-5 grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface-muted" role="img" aria-label={`${attendance.attendanceRate}% attendance rate`}>
+                  <div className="h-full rounded-full bg-brand-500 transition-[width] duration-300" style={{ width: `${attendanceFill}%` }} />
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-5">
                   {[
-                    { label: 'Present', value: attendance.present, tone: 'text-emerald-600' },
-                    { label: 'Remote', value: attendance.remote, tone: 'text-sky-600' },
-                    { label: 'Half day', value: attendance.halfDay, tone: 'text-amber-600' },
-                    { label: 'On leave', value: attendance.onLeave, tone: 'text-violet-600' },
-                    { label: 'Absent', value: attendance.absent, tone: 'text-rose-600' },
+                    { label: 'Present', value: attendance.present, color: 'bg-emerald-400' },
+                    { label: 'Remote', value: attendance.remote, color: 'bg-sky-400' },
+                    { label: 'Half day', value: attendance.halfDay, color: 'bg-amber-400' },
+                    { label: 'On leave', value: attendance.onLeave, color: 'bg-violet-400' },
+                    { label: 'Absent', value: attendance.absent, color: 'bg-rose-400' },
                   ].map((item) => (
-                    <div key={item.label} className="rounded-lg border border-slate-200 bg-surface-muted py-3">
-                      <p className={`text-lg font-bold ${item.tone}`}>{item.value}</p>
-                      <p className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-500">
-                        {item.label}
-                      </p>
+                    <div key={item.label} className="flex items-center gap-2">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${item.color}`} aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold tabular-nums text-slate-800">{item.value}</p>
+                        <p className="text-xs text-slate-500">{item.label}</p>
+                      </div>
                     </div>
                   ))}
                 </div>
+                {attendanceTotal === 0 && <p className="mt-4 text-xs text-slate-500">No status breakdown is available for this date.</p>}
               </>
             )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>My day</CardTitle>
-            <UserRound className="w-4 h-4 text-slate-400" />
-          </CardHeader>
-          <CardContent>
-            {me ? (
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {me.employeeName}
-                  </p>
-                  <p className="text-[11px] text-slate-500">{me.employeeNumber}</p>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Attendance</span>
-                  {me.attendanceToday ? (
-                    <Badge variant="success" size="sm">
-                      {attendanceLabel(me.attendanceToday.status)}
-                    </Badge>
-                  ) : (
-                    <Badge variant="neutral" size="sm">
-                      Not marked
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Pending leave</span>
-                  <span className="font-semibold text-slate-900">
-                    {me.pendingLeave}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Latest net pay</span>
-                  <span className="font-semibold text-slate-900">
-                    {me.latestPayslip
-                      ? formatMoney(Number(me.latestPayslip.netPay), currency)
-                      : '—'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 pt-1">
-                  <Link
-                    to="/attendance"
-                    className="text-[11px] font-medium text-brand-700 hover:text-brand-800"
-                  >
-                    Attendance
-                  </Link>
-                  <span className="text-slate-300">·</span>
-                  <Link
-                    to="/leave"
-                    className="text-[11px] font-medium text-brand-700 hover:text-brand-800"
-                  >
-                    Leave
-                  </Link>
-                  <span className="text-slate-300">·</span>
-                  <Link
-                    to="/payroll/my-payslips"
-                    className="text-[11px] font-medium text-brand-700 hover:text-brand-800"
-                  >
-                    Payslips
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <div className="text-xs text-slate-500 space-y-2">
-                <p className="font-medium text-slate-700">
-                  No employee profile is linked to your account.
-                </p>
-                <p>
-                  Ask HR to invite you from the Employee Directory so attendance,
-                  leave, and payslips become available.
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>
-            <CardTitle>Recent leave</CardTitle>
-            <Link
-              to="/leave"
-              className="text-[11px] font-medium text-brand-700 hover:text-brand-800"
-            >
-              View all
-            </Link>
+            <div>
+              <CardTitle>Needs your attention</CardTitle>
+              <p className="mt-1 text-xs text-slate-500">Approval work assigned to your account</p>
+            </div>
+            <CalendarDays className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          </CardHeader>
+          <CardContent>
+            {leave.awaitingMe > 0 ? (
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-3xl font-semibold tracking-tight tabular-nums text-slate-900">{leave.awaitingMe}</p>
+                  <p className="mt-1 text-sm text-slate-500">leave {leave.awaitingMe === 1 ? 'request' : 'requests'} waiting for review</p>
+                </div>
+                <Link to="/leave" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-700">Review requests</Link>
+              </div>
+            ) : (
+              <div className="flex min-h-32 items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /></span>
+                <div>
+                  <p className="text-sm font-medium text-slate-800">You’re all caught up</p>
+                  <p className="mt-1 text-sm text-slate-500">No leave requests are assigned to you right now.</p>
+                </div>
+              </div>
+            )}
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-500">Pending in your view</span>
+                <span className="font-semibold tabular-nums text-slate-800">{leave.pending}</span>
+              </div>
+              <Link to="/leave" className="mt-3 inline-block text-sm font-medium text-brand-300 hover:text-brand-200">Go to leave management</Link>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-5">
+        <Card className="xl:col-span-3">
+          <CardHeader>
+            <div>
+              <CardTitle>Recent leave activity</CardTitle>
+              <p className="mt-1 text-xs text-slate-500">Latest requests visible in your workspace</p>
+            </div>
+            <Link to="/leave" className="text-sm font-medium text-brand-300 hover:text-brand-200">View all</Link>
           </CardHeader>
           <CardContent className="p-0">
             {leave.recent.length === 0 ? (
-              <p className="px-6 py-8 text-xs text-slate-500">
-                No leave requests in this view yet.
-              </p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {leave.recent.map((request) => (
-                  <div
-                    key={request.id}
-                    className="px-6 py-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">
-                        {request.employeeName}
-                        <span className="font-normal text-slate-500">
-                          {' '}
-                          · {request.leaveType.replace(/_/g, ' ')}
-                        </span>
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {formatDate(request.startDate)} – {formatDate(request.endDate)} ·{' '}
-                        {request.totalDays} day(s)
-                      </p>
-                    </div>
-                    <Badge variant={leaveVariant(request.status)} size="sm">
-                      {request.status}
-                    </Badge>
-                  </div>
-                ))}
+              <div className="px-5 py-10 text-center">
+                <p className="text-sm font-medium text-slate-700">No leave activity yet</p>
+                <p className="mt-1 text-sm text-slate-500">Requests will appear here as people submit them.</p>
               </div>
+            ) : (
+              <ul className="divide-y divide-slate-200">
+                {leave.recent.map((request) => (
+                  <li key={request.id} className="flex items-center justify-between gap-4 px-5 py-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-raised text-xs font-semibold text-slate-300" aria-hidden="true">
+                        {request.employeeName.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-slate-800">{request.employeeName} <span className="font-normal text-slate-500">· {labelFor(request.leaveType)}</span></p>
+                        <p className="mt-1 text-xs text-slate-500">{formatDate(request.startDate)} – {formatDate(request.endDate)} <span className="px-1 text-slate-400">·</span> {Number(request.totalDays)} {Number(request.totalDays) === 1 ? 'day' : 'days'}</p>
+                      </div>
+                    </div>
+                    <Badge variant={leaveVariant(request.status)} size="sm" dot>{labelFor(request.status)}</Badge>
+                  </li>
+                ))}
+              </ul>
             )}
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
+        <div className="space-y-5 xl:col-span-2">
           {dashboard.payroll && (
             <Card>
               <CardHeader>
-                <CardTitle>Latest payroll</CardTitle>
-                <Wallet className="w-4 h-4 text-slate-400" />
+                <div>
+                  <CardTitle>Latest payroll</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Most recent run in this organization</p>
+                </div>
+                <Wallet className="h-4 w-4 text-slate-500" aria-hidden="true" />
               </CardHeader>
               <CardContent>
                 {dashboard.payroll.latestRun ? (
-                  <div className="space-y-3 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Period</span>
-                      <span className="font-medium text-slate-900">
-                        {formatDate(dashboard.payroll.latestRun.periodStart)} –{' '}
-                        {formatDate(dashboard.payroll.latestRun.periodEnd)}
-                      </span>
+                  <>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900">{formatMoney(Number(dashboard.payroll.latestRun.totalNet), currency)}</p>
+                      <Badge variant={dashboard.payroll.latestRun.status === 'PAID' ? 'success' : dashboard.payroll.latestRun.status === 'VOID' ? 'danger' : 'neutral'} size="sm" dot>{labelFor(dashboard.payroll.latestRun.status)}</Badge>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Status</span>
-                      <Badge variant="brand" size="sm">
-                        {dashboard.payroll.latestRun.status}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
+                    <p className="mt-1 text-xs text-slate-500">Net pay · {formatDate(dashboard.payroll.latestRun.periodStart)} – {formatDate(dashboard.payroll.latestRun.periodEnd)}</p>
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-sm">
                       <span className="text-slate-500">Payslips</span>
-                      <span className="font-medium text-slate-900">
-                        {dashboard.payroll.latestRun.payslipCount}
-                      </span>
+                      <span className="font-medium tabular-nums text-slate-800">{dashboard.payroll.latestRun.payslipCount}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Net payout</span>
-                      <span className="font-semibold text-emerald-700">
-                        {formatMoney(
-                          Number(dashboard.payroll.latestRun.totalNet),
-                          currency
-                        )}
-                      </span>
-                    </div>
-                  </div>
+                    <Link to="/payroll" className="mt-3 inline-block text-sm font-medium text-brand-300 hover:text-brand-200">Open payroll</Link>
+                  </>
                 ) : (
-                  <p className="text-xs text-slate-500">No payroll run yet.</p>
+                  <div className="py-2">
+                    <FileText className="mb-3 h-5 w-5 text-slate-400" aria-hidden="true" />
+                    <p className="text-sm font-medium text-slate-800">No payroll run yet</p>
+                    <p className="mt-1 text-sm text-slate-500">A run will appear here once payroll is prepared.</p>
+                    {dashboard.scope === 'ORGANIZATION' && <Link to="/payroll" className="mt-3 inline-block text-sm font-medium text-brand-300 hover:text-brand-200">Open payroll</Link>}
+                  </div>
                 )}
+              </CardContent>
+            </Card>
+          )}
+
+          {me && (
+            <Card>
+              <CardHeader>
+                <div>
+                  <CardTitle>Your account</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500">Personal workspace activity</p>
+                </div>
+                <UserRound className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm font-semibold text-slate-900">{me.employeeName}</p>
+                <p className="mt-1 text-xs text-slate-500">{me.employeeNumber}</p>
+                <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 text-sm">
+                  <div className="flex items-center justify-between gap-3"><span className="text-slate-500">Attendance</span><span className="font-medium text-slate-800">{me.attendanceToday ? labelFor(me.attendanceToday.status) : 'Not marked'}</span></div>
+                  <div className="flex items-center justify-between gap-3"><span className="text-slate-500">Pending leave</span><span className="font-medium tabular-nums text-slate-800">{me.pendingLeave}</span></div>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-3 text-sm">
+                  <Link to="/attendance" className="font-medium text-brand-300 hover:text-brand-200">Attendance</Link>
+                  <Link to="/leave" className="font-medium text-brand-300 hover:text-brand-200">Leave</Link>
+                  <Link to="/payroll/my-payslips" className="font-medium text-brand-300 hover:text-brand-200">Payslips</Link>
+                </div>
               </CardContent>
             </Card>
           )}
 
           <Card>
             <CardHeader>
-              <CardTitle>Upcoming holidays</CardTitle>
-              <CalendarDays className="w-4 h-4 text-slate-400" />
+              <div>
+                <CardTitle>Upcoming holidays</CardTitle>
+                <p className="mt-1 text-xs text-slate-500">Next dates on your organization calendar</p>
+              </div>
+              <CalendarDays className="h-4 w-4 text-slate-500" aria-hidden="true" />
             </CardHeader>
             <CardContent>
               {upcomingHolidays.length === 0 ? (
-                <p className="text-xs text-slate-500">No holidays scheduled.</p>
+                <p className="text-sm text-slate-500">No upcoming holidays are scheduled.</p>
               ) : (
-                <div className="space-y-3">
+                <ul className="space-y-4">
                   {upcomingHolidays.map((holiday) => (
-                    <div
-                      key={holiday.id}
-                      className="flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <p className="text-xs font-semibold text-slate-800">
-                          {holiday.name}
-                        </p>
-                        <p className="text-[10px] text-slate-500">
-                          {formatDate(holiday.date)}
-                        </p>
-                      </div>
-                      <Badge variant="neutral" size="sm">
-                        Holiday
-                      </Badge>
-                    </div>
+                    <li key={holiday.id} className="flex items-center justify-between gap-4">
+                      <span className="min-w-0 truncate text-sm font-medium text-slate-800">{holiday.name}</span>
+                      <time dateTime={holiday.date} className="shrink-0 text-xs tabular-nums text-slate-500">{formatDate(holiday.date)}</time>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </CardContent>
           </Card>
         </div>
-      </div>
+      </section>
+
+      {dashboard.scope === 'SELF' && !me && (
+        <Card>
+          <CardContent className="flex items-start gap-3">
+            <UserRound className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-medium text-slate-800">No employee profile is linked to your account</p>
+              <p className="mt-1 text-sm leading-6 text-slate-500">Ask your HR team to connect your account to an employee profile to access personal attendance, leave, and payslips.</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
