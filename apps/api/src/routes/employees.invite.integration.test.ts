@@ -242,6 +242,77 @@ describeDb('Employee account invitations', () => {
     );
   });
 
+  it('links a Keycloak identity only when the stored subject already matches', async () => {
+    const email = 'matching-identity@example.com';
+    await adminPrisma.user.create({
+      data: {
+        organizationId: org,
+        email,
+        role: UserRole.EMPLOYEE,
+        identityIssuer: 'test',
+        identitySubject: 'existing-keycloak-subject',
+      },
+    });
+    const employee = await withOrganizationContext(org, (tx) =>
+      createEmployee(tx, org, hrUser, input({ email }))
+    );
+    const provisioner: AccountProvisioner = {
+      async provisionAccount() {
+        return {
+          subject: 'existing-keycloak-subject',
+          temporaryPassword: null,
+          created: false,
+        };
+      },
+      async deleteAccount() {},
+      async setEnabled() {},
+    };
+
+    const result = await withOrganizationContext(org, (tx) =>
+      inviteEmployee(tx, org, hrUser, employee.id, 'EMPLOYEE', provisioner)
+    );
+    assert.equal(result.account.temporaryPassword, null);
+    assert.equal(result.employee.userId, result.account.userId);
+  });
+
+  it('rejects an existing identity that is not safely linked to the PayPilot user', async () => {
+    const email = 'existing-identity@example.com';
+    await adminPrisma.user.create({
+      data: { organizationId: org, email, role: UserRole.EMPLOYEE },
+    });
+    const employee = await withOrganizationContext(org, (tx) =>
+      createEmployee(tx, org, hrUser, input({ email }))
+    );
+    const provisioner: AccountProvisioner = {
+      async provisionAccount() {
+        return {
+          subject: 'existing-keycloak-subject',
+          temporaryPassword: null,
+          created: false,
+        };
+      },
+      async deleteAccount() {},
+      async setEnabled() {},
+    };
+
+    await expectHttpError(
+      withOrganizationContext(org, (tx) =>
+        inviteEmployee(tx, org, hrUser, employee.id, 'EMPLOYEE', provisioner)
+      ),
+      409,
+      'KEYCLOAK_ACCOUNT_ALREADY_EXISTS'
+    );
+
+    const unchangedUser = await adminPrisma.user.findUniqueOrThrow({
+      where: { email },
+    });
+    assert.equal(unchangedUser.identitySubject, null);
+    const unchangedEmployee = await adminPrisma.employee.findUniqueOrThrow({
+      where: { id: employee.id },
+    });
+    assert.equal(unchangedEmployee.userId, null);
+  });
+
   it('disables and re-enables the linked account with employee status', async () => {
     const { provisioner, calls } = createFakeProvisioner();
     const employee = await withOrganizationContext(org, (tx) =>

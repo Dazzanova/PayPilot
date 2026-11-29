@@ -176,6 +176,10 @@ function atTime(date: Date, hour: number, minute = 0): string {
 }
 
 async function main(): Promise<void> {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('The demo seed is disabled when NODE_ENV=production');
+  }
+
   const directUrl = process.env.DIRECT_URL;
   if (!directUrl) {
     throw new Error('DIRECT_URL is required to seed demo data');

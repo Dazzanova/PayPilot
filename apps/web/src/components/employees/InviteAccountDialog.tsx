@@ -58,6 +58,9 @@ export const InviteAccountDialog: React.FC<InviteAccountDialogProps> = ({
       return;
     }
     try {
+      if (!result.account.temporaryPassword) {
+        return;
+      }
       await navigator.clipboard.writeText(result.account.temporaryPassword);
       setCopied(true);
     } catch {
@@ -68,10 +71,18 @@ export const InviteAccountDialog: React.FC<InviteAccountDialogProps> = ({
   return (
     <Modal
       open={Boolean(employee)}
-      title={result ? 'Account created' : 'Invite employee'}
+      title={
+        result
+          ? result.account.temporaryPassword
+            ? 'Account created'
+            : 'Account linked'
+          : 'Invite employee'
+      }
       description={
         result
-          ? `Share these credentials with ${employee.firstName} ${employee.lastName}.`
+          ? result.account.temporaryPassword
+            ? `Share these credentials with ${employee.firstName} ${employee.lastName}.`
+            : `The existing sign-in for ${employee.firstName} ${employee.lastName} is now linked.`
           : `Create a PayPilot sign-in for ${employee.firstName} ${employee.lastName} (${employee.email}).`
       }
       onClose={saving ? () => undefined : close}
@@ -107,38 +118,47 @@ export const InviteAccountDialog: React.FC<InviteAccountDialogProps> = ({
     >
       {result ? (
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-800">
-            <KeyRound className="w-4 h-4 mt-0.5 shrink-0" />
-            <p>
-              This password is shown once. The employee must change it after the
-              first sign-in.
-            </p>
-          </div>
+          {result.account.temporaryPassword ? (
+            <>
+              <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-800">
+                <KeyRound className="w-4 h-4 mt-0.5 shrink-0" />
+                <p>
+                  This password is shown once. The employee must change it after the
+                  first sign-in.
+                </p>
+              </div>
 
-          <div>
-            <span className="block text-xs font-medium text-slate-600 mb-1.5">
-              Temporary password
-            </span>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg font-mono break-all">
-                {result.account.temporaryPassword}
-              </code>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void copyPassword()}
-                icon={
-                  copied ? (
-                    <Check className="w-3.5 h-3.5" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )
-                }
-              >
-                {copied ? 'Copied' : 'Copy'}
-              </Button>
-            </div>
-          </div>
+              <div>
+                <span className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Temporary password
+                </span>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg font-mono break-all">
+                    {result.account.temporaryPassword}
+                  </code>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void copyPassword()}
+                    icon={
+                      copied ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )
+                    }
+                  >
+                    {copied ? 'Copied' : 'Copy'}
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-700">
+              This employee is linked to an existing sign-in account. Their password
+              was not changed.
+            </p>
+          )}
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>

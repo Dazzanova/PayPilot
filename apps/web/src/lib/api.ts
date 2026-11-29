@@ -1,6 +1,11 @@
-import { keycloak } from './keycloak';
+import { keycloak, SESSION_EXPIRED_EVENT } from './keycloak';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+function expireSession(): void {
+  keycloak.clearToken();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
 
 export interface ApiErrorDetail {
   path: string;
@@ -38,7 +43,7 @@ class ApiClient {
     try {
       await keycloak.updateToken(30);
     } catch {
-      keycloak.clearToken();
+      expireSession();
       throw new ApiError('Session expired', 401, 'SESSION_EXPIRED');
     }
 
@@ -54,7 +59,7 @@ class ApiClient {
 
   private async handleResponse<T>(response: Response): Promise<T> {
     if (response.status === 401) {
-      keycloak.clearToken();
+      expireSession();
       throw new ApiError('Session expired', 401, 'SESSION_EXPIRED');
     }
 
@@ -146,7 +151,7 @@ class ApiClient {
     });
 
     if (response.status === 401) {
-      keycloak.clearToken();
+      expireSession();
       throw new ApiError('Session expired', 401, 'SESSION_EXPIRED');
     }
 

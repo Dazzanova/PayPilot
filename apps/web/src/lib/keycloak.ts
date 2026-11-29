@@ -5,6 +5,7 @@ const realm = import.meta.env.VITE_KEYCLOAK_REALM || 'paypilot';
 const clientId = import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'paypilot-web';
 
 export const keycloak = new Keycloak({ url, realm, clientId });
+export const SESSION_EXPIRED_EVENT = 'paypilot:session-expired';
 
 let initPromise: Promise<boolean> | null = null;
 

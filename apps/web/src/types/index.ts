@@ -291,7 +291,7 @@ export interface EmployeeInviteResult {
     userId: string;
     email: string;
     role: UserRole;
-    temporaryPassword: string;
+    temporaryPassword: string | null;
   };
 }
 

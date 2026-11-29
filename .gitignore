@@ -3,10 +3,15 @@ node_modules/
 .pnp
 .pnp.js
 
-# Build outputs
+# Build outputs and generated caches
 dist/
 build/
 .output/
+.vite/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
 
 # Environment files and credentials
 .env

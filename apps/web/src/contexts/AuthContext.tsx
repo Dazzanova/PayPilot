@@ -11,6 +11,7 @@ import {
   getRegistrationRedirectUri,
   initKeycloak,
   keycloak,
+  SESSION_EXPIRED_EVENT,
 } from '../lib/keycloak';
 
 export interface AuthUser {
@@ -61,6 +62,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOrganization(null);
     setProvisioningRequired(false);
   }, []);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      clearSession();
+      setError('Your session has expired. Please sign in again.');
+    };
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () =>
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, [clearSession]);
 
   const loadUserProfile = useCallback(async (): Promise<boolean> => {
     if (!keycloak.token) {
