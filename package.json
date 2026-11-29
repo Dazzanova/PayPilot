@@ -21,6 +21,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "provision:user": "tsx scripts/provision-dev-user.ts",
+    "setup:keycloak-admin": "tsx scripts/ensure-keycloak-admin-client.ts",
     "seed:dev": "tsx scripts/seed-dev-data.ts",
     "purge:payroll-imports": "tsx scripts/purge-payroll-imports.ts",
     "typecheck": "npm run typecheck --workspace=apps/api && npm run typecheck --workspace=apps/web",
