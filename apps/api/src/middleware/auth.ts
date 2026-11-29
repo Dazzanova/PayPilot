@@ -62,10 +62,17 @@ function extractBearerToken(authHeader: string | undefined): string | null {
  * algorithm, issuer, audience, expiration and not-before claims are validated
  * by jose before any claim is trusted.
  */
+export interface VerifiedKeycloakIdentity {
+  issuer: string;
+  subject: string;
+  email?: string;
+  emailVerified: boolean;
+}
+
 export async function verifyKeycloakToken(
   token: string,
   jwks: JWTVerifyGetKey = getKeycloakJwks()
-): Promise<{ issuer: string; subject: string }> {
+): Promise<VerifiedKeycloakIdentity> {
   try {
     const { payload } = await jwtVerify(token, jwks, {
       issuer: config.KEYCLOAK_ISSUER,
@@ -85,6 +92,8 @@ export async function verifyKeycloakToken(
     return {
       issuer: payload.iss,
       subject: payload.sub,
+      email: typeof payload.email === 'string' ? payload.email : undefined,
+      emailVerified: payload.email_verified === true,
     };
   } catch (error) {
     if (error instanceof AuthenticationError) {
@@ -244,6 +253,50 @@ export async function requireAuth(
       });
     } else {
       logger.error('Unexpected authentication error', error);
+      res.status(500).json({
+        success: false,
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'An unexpected error occurred during authentication',
+        },
+      });
+    }
+  }
+}
+
+/**
+ * Verifies the caller's Keycloak identity without requiring an existing
+ * PayPilot user mapping. This is reserved for the isolated first-workspace
+ * provisioning endpoint; regular API routes must continue using requireAuth.
+ */
+export async function requireVerifiedIdentity(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const token = extractBearerToken(req.headers.authorization);
+
+    if (!token) {
+      throw new AuthenticationError(
+        'No authentication token provided',
+        'NO_TOKEN'
+      );
+    }
+
+    req.verifiedIdentity = await verifyKeycloakToken(token);
+    next();
+  } catch (error) {
+    if (error instanceof AuthenticationError) {
+      res.status(error.statusCode).json({
+        success: false,
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    } else {
+      logger.error('Unexpected verified-identity authentication error', error);
       res.status(500).json({
         success: false,
         error: {

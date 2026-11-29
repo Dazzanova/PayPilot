@@ -39,6 +39,12 @@ interface KeycloakUser {
   username: string;
 }
 
+interface KeycloakRealm {
+  registrationAllowed?: boolean;
+  verifyEmail?: boolean;
+  [key: string]: unknown;
+}
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -214,6 +220,27 @@ async function ensureRoles(
   );
 }
 
+async function ensureSelfRegistration(): Promise<void> {
+  const current = await request<KeycloakRealm>('GET', '');
+  const requireVerifiedEmail = process.env.NODE_ENV === 'production';
+  const needsUpdate = !current.registrationAllowed || (requireVerifiedEmail && !current.verifyEmail);
+
+  if (!needsUpdate) {
+    console.log('Keycloak self-registration settings are already configured');
+    return;
+  }
+
+  await request('PUT', '', {
+    ...current,
+    registrationAllowed: true,
+    ...(requireVerifiedEmail ? { verifyEmail: true } : {}),
+  });
+  console.log('Enabled Keycloak self-registration for the PayPilot realm');
+  if (requireVerifiedEmail) {
+    console.log('Required verified email for production registration');
+  }
+}
+
 async function ensureDemoClient(): Promise<void> {
   const existing = await findClient(DEMO_CLIENT_ID);
   const desired = {
@@ -265,6 +292,7 @@ async function main(): Promise<void> {
   const serviceAccountId = await serviceAccountUserId(client);
   await ensureRoles(client, serviceAccountId);
   await ensureDemoClient();
+  await ensureSelfRegistration();
 
   console.log('\nDone. Add these to the API environment:');
   console.log(`  KEYCLOAK_ADMIN_CLIENT_ID=${CLIENT_ID}`);
