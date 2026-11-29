@@ -91,6 +91,10 @@ export const employeeStatusSchema = z
   .object({ status: z.nativeEnum(EmployeeStatus) })
   .strict();
 
+export const employeeInviteSchema = z
+  .object({ role: z.enum(['EMPLOYEE', 'MANAGER']) })
+  .strict();
+
 export const employeeListQuerySchema = z
   .object({
     page: z.coerce
@@ -115,3 +119,4 @@ export const employeeIdSchema = z.string().uuid();
 export type EmployeeCreateInput = z.infer<typeof employeeCreateSchema>;
 export type EmployeeUpdateInput = z.infer<typeof employeeUpdateSchema>;
 export type EmployeeListQuery = z.infer<typeof employeeListQuerySchema>;
+export type EmployeeInviteInput = z.infer<typeof employeeInviteSchema>;

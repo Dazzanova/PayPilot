@@ -1,8 +1,12 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
+import { config } from '../config/env';
 import { HttpError } from '../lib/httpError';
 import { nextEmployeeNumber } from '../lib/employeeNumber';
+import type { AccountProvisioner } from '../lib/keycloakAdmin';
+import { logger } from '../lib/logger';
 import {
   EmployeeCreateInput,
+  EmployeeInviteInput,
   EmployeeListQuery,
   EmployeeUpdateInput,
 } from './employees.schema';
@@ -11,6 +15,15 @@ import { EmployeeWithRelations, toEmployeeDto } from './employees.dto';
 const EMPLOYEE_INCLUDE = {
   department: true,
   manager: { select: { firstName: true, lastName: true, employeeNumber: true } },
+  user: {
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      isActive: true,
+      identitySubject: true,
+    },
+  },
 } as const;
 
 type Tx = Prisma.TransactionClient;
@@ -278,6 +291,155 @@ export async function getEmployee(tx: Tx, organizationId: string, employeeId: st
   return toEmployeeDto(employee);
 }
 
+export interface InvitedAccount {
+  userId: string;
+  email: string;
+  role: UserRole;
+  temporaryPassword: string;
+}
+
+export async function inviteEmployee(
+  tx: Tx,
+  organizationId: string,
+  actorId: string,
+  employeeId: string,
+  role: EmployeeInviteInput['role'],
+  provisioner: AccountProvisioner
+): Promise<{
+  employee: ReturnType<typeof toEmployeeDto>;
+  account: InvitedAccount;
+}> {
+  const employee = await requireEmployee(tx, organizationId, employeeId);
+
+  if (employee.userId) {
+    throw new HttpError(
+      409,
+      'EMPLOYEE_ALREADY_HAS_ACCOUNT',
+      'This employee already has an account'
+    );
+  }
+
+  const existingUser = await tx.user.findUnique({
+    where: { email: employee.email },
+  });
+
+  if (existingUser) {
+    if (existingUser.organizationId !== organizationId) {
+      throw new HttpError(
+        409,
+        'EMAIL_ALREADY_EXISTS',
+        'This email belongs to another organization'
+      );
+    }
+
+    const linked = await tx.employee.findUnique({
+      where: { userId: existingUser.id },
+      select: { id: true },
+    });
+    if (linked) {
+      throw new HttpError(
+        409,
+        'EMAIL_ALREADY_EXISTS',
+        'This account is already linked to another employee'
+      );
+    }
+  }
+
+  const provisioned = await provisioner.provisionAccount({
+    email: employee.email,
+    firstName: employee.firstName,
+    lastName: employee.lastName,
+  });
+
+  const rollback = async (error: unknown): Promise<never> => {
+    if (provisioned.created) {
+      await provisioner.deleteAccount(provisioned.subject).catch((cleanupError) => {
+        logger.warn(
+          'Unable to roll back Keycloak user after invite failure',
+          cleanupError
+        );
+      });
+    }
+    throw error;
+  };
+
+  try {
+    if (
+      existingUser?.identitySubject &&
+      existingUser.identitySubject !== provisioned.subject
+    ) {
+      throw new HttpError(
+        409,
+        'IDENTITY_ALREADY_LINKED',
+        'This account is already linked to a different sign-in identity'
+      );
+    }
+
+    const user = existingUser
+      ? await tx.user.update({
+          where: { id: existingUser.id },
+          data: {
+            identityIssuer: config.KEYCLOAK_ISSUER,
+            identitySubject: provisioned.subject,
+            role,
+            isActive: true,
+          },
+        })
+      : await tx.user.create({
+          data: {
+            organizationId,
+            identityIssuer: config.KEYCLOAK_ISSUER,
+            identitySubject: provisioned.subject,
+            email: employee.email,
+            role,
+            isActive: true,
+          },
+        });
+
+    const updated = await tx.employee.update({
+      where: { id: employee.id, organizationId },
+      data: { userId: user.id },
+      include: EMPLOYEE_INCLUDE,
+    });
+
+    await writeAudit(
+      tx,
+      organizationId,
+      actorId,
+      'employee.account_invited',
+      employee.id,
+      {
+        userId: user.id,
+        role,
+        keycloakCreated: provisioned.created,
+      }
+    );
+
+    return {
+      employee: toEmployeeDto(updated),
+      account: {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        temporaryPassword: provisioned.temporaryPassword,
+      },
+    };
+  } catch (error) {
+    // RLS hides users from other tenants, so a cross-tenant email collision is
+    // only observable as the global unique constraint on users.email.
+    if (isUniqueViolationError(error)) {
+      return rollback(
+        new HttpError(
+          409,
+          'EMAIL_ALREADY_EXISTS',
+          'This email is already linked to another account'
+        )
+      );
+    }
+    return rollback(error);
+  }
+}
+
 export async function createEmployee(
   tx: Tx,
   organizationId: string,
@@ -487,12 +649,43 @@ export async function updateEmployee(
   return toEmployeeDto(employee);
 }
 
+async function syncAccountStatus(
+  tx: Tx,
+  employee: EmployeeWithRelations,
+  status: EmployeeWithRelations['status'],
+  provisioner?: AccountProvisioner
+): Promise<void> {
+  if (!employee.userId) {
+    return;
+  }
+
+  const isActive = status !== 'TERMINATED';
+  await tx.user.update({
+    where: { id: employee.userId },
+    data: { isActive },
+  });
+
+  if (!provisioner || !employee.user?.identitySubject) {
+    return;
+  }
+
+  try {
+    await provisioner.setEnabled(employee.user.identitySubject, isActive);
+  } catch (error) {
+    logger.warn(
+      'Unable to update Keycloak account status; API access is already enforced by the database',
+      error
+    );
+  }
+}
+
 export async function changeEmployeeStatus(
   tx: Tx,
   organizationId: string,
   actorId: string,
   employeeId: string,
-  status: EmployeeWithRelations['status']
+  status: EmployeeWithRelations['status'],
+  provisioner?: AccountProvisioner
 ) {
   // Hold a per-employee lock so the audited `from` status matches the state
   // that this update actually replaces.
@@ -518,6 +711,8 @@ export async function changeEmployeeStatus(
     }
     throw error;
   }
+
+  await syncAccountStatus(tx, employee, status, provisioner);
 
   await writeAudit(tx, organizationId, actorId, 'employee.status_changed', employee.id, {
     from: existing.status,

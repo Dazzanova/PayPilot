@@ -1,9 +1,18 @@
-import { EmployeeStatus, EmploymentType, Prisma } from '@prisma/client';
+import { EmployeeStatus, EmploymentType, Prisma, UserRole } from '@prisma/client';
 
 export type EmployeeWithRelations = Prisma.EmployeeGetPayload<{
   include: {
     department: true;
     manager: { select: { firstName: true; lastName: true; employeeNumber: true } };
+    user: {
+      select: {
+        id: true;
+        email: true;
+        role: true;
+        isActive: true;
+        identitySubject: true;
+      };
+    };
   };
 }>;
 
@@ -28,6 +37,9 @@ export interface EmployeeDto {
   managerName: string | null;
   officeLocationId: string | null;
   userId: string | null;
+  accountEmail: string | null;
+  accountRole: UserRole | null;
+  accountActive: boolean | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -56,6 +68,9 @@ export function toEmployeeDto(employee: EmployeeWithRelations): EmployeeDto {
       : null,
     officeLocationId: employee.officeLocationId,
     userId: employee.userId,
+    accountEmail: employee.user?.email ?? null,
+    accountRole: employee.user?.role ?? null,
+    accountActive: employee.user?.isActive ?? null,
     createdAt: employee.createdAt.toISOString(),
     updatedAt: employee.updatedAt.toISOString(),
   };
