@@ -111,6 +111,8 @@ Replace every `change-me` value in `.env` with a strong, unique secret. The file
 - `KEYCLOAK_ADMIN_PASSWORD`
 - `KEYCLOAK_DEV_USER_PASSWORD`
 
+For a repeatable presentation setup, use the [presentation runbook](docs/DEMO.md). It covers the idempotent demo seed, preflight checks, authenticated Grafana traffic, and recovery steps.
+
 Connection strings in `.env` must embed the same role credentials:
 
 ```ini

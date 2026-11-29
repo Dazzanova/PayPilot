@@ -1,193 +1,101 @@
 import React from 'react';
-import {
-  Shield,
-  Database,
-  Sliders,
-  CheckCircle2,
-} from 'lucide-react';
-import { mockCurrentUser } from '../data/mockData';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
+import { Database, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
-import { DemoDisclaimer } from '../components/ui/DemoDisclaimer';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { useAuth } from '../contexts/AuthContext';
 
 export const SettingsPage: React.FC = () => {
+  const { user, organization } = useAuth();
+
   return (
     <div className="space-y-6">
-      <DemoDisclaimer moduleName="organization settings" />
-
-      {/* Header */}
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Tenant & System Settings</h2>
-        <p className="text-xs text-slate-500 mt-1">
-          Configure organization profiles, multi-tenant parameters, and role-based access rules.
+        <h2 className="text-xl font-semibold tracking-tight text-slate-900">Settings</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Read-only details for this organization and its access model.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Tenant Profile */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Organization profile</CardTitle>
+            <Badge variant="neutral" size="sm">Read only</Badge>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
               <div>
-                <CardTitle>Organization Profile</CardTitle>
-                <CardDescription>Primary entity details for this multi-tenant instance</CardDescription>
+                <dt className="text-xs font-medium text-slate-500">Organization</dt>
+                <dd className="mt-1 text-sm font-medium text-slate-900">{organization?.name ?? '—'}</dd>
               </div>
-              <Badge variant="brand" size="sm">
-                Tenant: {mockCurrentUser.organization.id}
-              </Badge>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    Company Name
-                  </label>
-                  <input
-                    type="text"
-                    defaultValue={mockCurrentUser.organization.name}
-                    readOnly
-                    className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    Tenant Slug
-                  </label>
-                  <input
-                    type="text"
-                    defaultValue="acme-corp"
-                    readOnly
-                    className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    Primary Currency
-                  </label>
-                  <input
-                    type="text"
-                    defaultValue="USD ($) - United States Dollar"
-                    readOnly
-                    className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    Operational Timezone
-                  </label>
-                  <input
-                    type="text"
-                    defaultValue="America/New_York (UTC-04:00)"
-                    readOnly
-                    className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex justify-end">
-                <Button variant="outline" size="sm" disabled>
-                  Save Changes (Locked in Demo)
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Role-Based Access Hierarchy */}
-          <Card>
-            <CardHeader>
               <div>
-                <CardTitle>Role Permissions Overview</CardTitle>
-                <CardDescription>Configured role tiers in the Prisma relational schema</CardDescription>
+                <dt className="text-xs font-medium text-slate-500">Organization slug</dt>
+                <dd className="mt-1 font-mono text-sm text-slate-800">{organization?.slug ?? '—'}</dd>
               </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-slate-100 text-xs">
-                <div className="p-4 flex items-start justify-between">
-                  <div>
-                    <span className="font-semibold text-slate-900 block">SUPER_ADMIN & ADMIN</span>
-                    <span className="text-slate-500 mt-0.5 block">
-                      Full administrative control over tenant settings, payroll execution, and organization setup.
-                    </span>
-                  </div>
-                  <Badge variant="brand" size="sm">System Level</Badge>
-                </div>
-
-                <div className="p-4 flex items-start justify-between bg-brand-50/20">
-                  <div>
-                    <span className="font-semibold text-brand-900 flex items-center gap-1.5">
-                      HR_MANAGER <CheckCircle2 className="w-3.5 h-3.5 text-brand-600" />
-                    </span>
-                    <span className="text-slate-500 mt-0.5 block">
-                      Current demo role. Manages employee records, reviews leave applications, and reviews payroll drafts.
-                    </span>
-                  </div>
-                  <Badge variant="success" size="sm">Active Role</Badge>
-                </div>
-
-                <div className="p-4 flex items-start justify-between">
-                  <div>
-                    <span className="font-semibold text-slate-900 block">MANAGER</span>
-                    <span className="text-slate-500 mt-0.5 block">
-                      Department-scoped team oversight, attendance verification, and direct-report leave approvals.
-                    </span>
-                  </div>
-                  <Badge variant="neutral" size="sm">Team Scoped</Badge>
-                </div>
-
-                <div className="p-4 flex items-start justify-between">
-                  <div>
-                    <span className="font-semibold text-slate-900 block">EMPLOYEE</span>
-                    <span className="text-slate-500 mt-0.5 block">
-                      Self-service access to individual punch logs, leave balance requests, and personal payslips.
-                    </span>
-                  </div>
-                  <Badge variant="neutral" size="sm">Self Service</Badge>
-                </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Currency</dt>
+                <dd className="mt-1 text-sm text-slate-800">{organization?.currency ?? '—'}</dd>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right Column: Database & Infrastructure Status */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Database & Infrastructure</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-xs">
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <div className="flex items-center gap-2 text-slate-700 font-semibold mb-1">
-                  <Database className="w-4 h-4 text-brand-600" />
-                  <span>PostgreSQL with Keycloak</span>
-                </div>
-                <p className="text-slate-500 text-[11px] leading-relaxed">
-                  Configured via Prisma ORM. The runtime role uses <code className="font-mono text-[10px] bg-slate-200/60 px-1 py-0.5 rounded">DATABASE_URL</code>; migrations use the separate <code className="font-mono text-[10px] bg-slate-200/60 px-1 py-0.5 rounded">DIRECT_URL</code> role.
-                </p>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Time zone</dt>
+                <dd className="mt-1 text-sm text-slate-800">{organization?.timezone ?? '—'}</dd>
               </div>
-
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <div className="flex items-center gap-2 text-slate-700 font-semibold mb-1">
-                  <Shield className="w-4 h-4 text-emerald-600" />
-                  <span>Tenant Isolation Policy</span>
-                </div>
-                <p className="text-slate-500 text-[11px] leading-relaxed">
-                  PostgreSQL Row-Level Security is enforced on all tenant-owned tables. Queries run through a transaction-scoped organization context.
-                </p>
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-medium text-slate-500">Organization ID</dt>
+                <dd className="mt-1 break-all font-mono text-xs text-slate-600">{organization?.id ?? '—'}</dd>
               </div>
+            </dl>
+          </CardContent>
+        </Card>
 
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <div className="flex items-center gap-2 text-slate-700 font-semibold mb-1">
-                  <Sliders className="w-4 h-4 text-indigo-600" />
-                  <span>Monetary Precision</span>
-                </div>
-                <p className="text-slate-500 text-[11px] leading-relaxed">
-                  Using <code className="font-mono text-[10px] bg-slate-200/60 px-1 py-0.5 rounded">Decimal(12,2)</code> and <code className="font-mono text-[10px] bg-slate-200/60 px-1 py-0.5 rounded">Decimal(14,2)</code> to ensure IEEE 754 precision safety for payroll.
-                </p>
+        <Card>
+          <CardHeader>
+            <CardTitle>Access and isolation</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="flex items-start gap-3">
+              <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-slate-800">Keycloak authentication</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Your identity is managed by the organization’s sign-in provider.</p>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-slate-800">API authorization</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Role and organization checks are enforced by the API.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <Database className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-slate-800">Database tenant boundaries</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Tenant-scoped data access is reinforced by PostgreSQL row-level security.</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="xl:col-span-3">
+          <CardHeader>
+            <CardTitle>Signed-in account</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-3">
+              <div className="grid h-10 w-10 place-items-center rounded-lg border border-slate-300 bg-surface-muted text-slate-500">
+                <UserRound className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-slate-900">{user?.email ?? '—'}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{user?.role.replace(/_/g, ' ') ?? '—'}</p>
+              </div>
+            </div>
+            <p className="mt-4 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
+              Organization profile and access settings are managed outside this page; no changes are submitted here.
+            </p>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

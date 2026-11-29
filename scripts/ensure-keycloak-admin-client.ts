@@ -19,6 +19,7 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
  */
 
 const CLIENT_ID = 'paypilot-admin';
+const DEMO_CLIENT_ID = 'paypilot-demo';
 const REALM_MANAGEMENT = 'realm-management';
 const REQUIRED_ROLES = ['view-users', 'query-users', 'manage-users'] as const;
 
@@ -213,12 +214,57 @@ async function ensureRoles(
   );
 }
 
+async function ensureDemoClient(): Promise<void> {
+  const existing = await findClient(DEMO_CLIENT_ID);
+  const desired = {
+    clientId: DEMO_CLIENT_ID,
+    name: 'PayPilot Demo Traffic',
+    description:
+      'Dev-only public client used by scripts/demo-traffic.ts to obtain demo user tokens',
+    enabled: true,
+    protocol: 'openid-connect',
+    publicClient: true,
+    bearerOnly: false,
+    standardFlowEnabled: false,
+    implicitFlowEnabled: false,
+    directAccessGrantsEnabled: true,
+    serviceAccountsEnabled: false,
+    protocolMappers: [
+      {
+        name: 'paypilot-api-audience',
+        protocol: 'openid-connect',
+        protocolMapper: 'oidc-audience-mapper',
+        consentRequired: false,
+        config: {
+          'included.custom.audience': 'paypilot-api',
+          'access.token.claim': 'true',
+          'id.token.claim': 'false',
+          'introspection.token.claim': 'true',
+        },
+      },
+    ],
+  };
+
+  if (!existing) {
+    await request('POST', '/clients', desired);
+    console.log(`Created Keycloak client ${DEMO_CLIENT_ID}`);
+    return;
+  }
+
+  await request('PUT', `/clients/${existing.id}`, {
+    ...desired,
+    id: existing.id,
+  });
+  console.log(`Updated Keycloak client ${DEMO_CLIENT_ID}`);
+}
+
 async function main(): Promise<void> {
   console.log(`Configuring ${CLIENT_ID} in realm "${realm}" at ${keycloakUrl}`);
   accessToken = await adminToken();
   const client = await ensureClient();
   const serviceAccountId = await serviceAccountUserId(client);
   await ensureRoles(client, serviceAccountId);
+  await ensureDemoClient();
 
   console.log('\nDone. Add these to the API environment:');
   console.log(`  KEYCLOAK_ADMIN_CLIENT_ID=${CLIENT_ID}`);
