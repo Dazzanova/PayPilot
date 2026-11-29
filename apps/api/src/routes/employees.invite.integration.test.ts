@@ -14,10 +14,10 @@ import {
 const dbIntegration = process.env.RUN_DB_INTEGRATION === '1';
 const describeDb = dbIntegration ? describe : describe.skip;
 
-const org = '88888888-8888-4888-8888-888888888888';
-const otherOrg = '99999999-9999-4999-8999-999999999999';
-const hrUser = '88888888-8888-4888-8888-888888888801';
-const otherUser = '99999999-9999-4999-8999-999999999901';
+const org = '12121212-1212-4212-8212-121212121212';
+const otherOrg = '34343434-3434-4343-8343-343434343434';
+const hrUser = '12121212-1212-4212-8212-121212121201';
+const otherUser = '34343434-3434-4343-8343-343434343401';
 
 let adminPrisma: PrismaClient;
 
