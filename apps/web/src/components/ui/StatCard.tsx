@@ -24,11 +24,11 @@ export const StatCard: React.FC<StatCardProps> = ({
   iconBgColor = 'bg-brand-50 text-brand-600',
 }) => {
   return (
-    <Card className="p-5.5 hover:border-slate-300 transition-colors">
+    <Card className="p-5 transition-colors hover:border-slate-400">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{title}</p>
-          <p className="text-2xl font-bold tracking-tight text-slate-900 mt-1.5">{value}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{title}</p>
+          <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</p>
         </div>
         <div className={cn('p-2.5 rounded-lg shrink-0', iconBgColor)}>
           {icon}

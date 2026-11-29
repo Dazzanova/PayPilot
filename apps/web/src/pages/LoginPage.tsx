@@ -58,21 +58,21 @@ export const LoginPage: React.FC = () => {
   const needsProvisioning = authenticated && !user && !loading;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-brand-600 rounded-2xl mb-4 shadow-lg shadow-brand-600/20">
-            <Building2 className="w-9 h-9 text-white" />
+    <div className="min-h-screen bg-app flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-[420px]">
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl border border-brand-400/30 bg-brand-600/15 text-brand-300">
+            <Building2 className="h-6 w-6" />
           </div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">PayPilot</h1>
+          <h1 className="mb-1.5 text-2xl font-semibold tracking-tight text-slate-900">PayPilot</h1>
           <p className="text-slate-600 text-sm">
             Enterprise HRMS &amp; Payroll Platform
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl shadow-slate-900/5 p-8 border border-slate-200/50">
+        <div className="rounded-xl border border-slate-300 bg-surface p-5 shadow-panel sm:p-7">
           <div className="mb-6">
-            <h2 className="text-xl font-bold text-slate-900 mb-1">
+            <h2 className="mb-1 text-lg font-semibold tracking-tight text-slate-900">
               Sign in to your account
             </h2>
             <p className="text-sm text-slate-500">
@@ -81,10 +81,10 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {displayError && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+            <div className="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4">
               <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm font-medium text-red-900 mb-0.5">
+                <p className="mb-0.5 text-sm font-medium text-red-900">
                   Authentication failed
                 </p>
                 <p className="text-sm text-red-700">{displayError}</p>
@@ -125,7 +125,7 @@ export const LoginPage: React.FC = () => {
             </Button>
           )}
 
-          <div className="mt-6 pt-6 border-t border-slate-200">
+          <div className="mt-6 border-t border-slate-200 pt-5">
             <p className="text-xs text-slate-500 text-center">
               Access is managed by your organization administrator.
             </p>

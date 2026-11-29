@@ -31,12 +31,9 @@ export const Modal: React.FC<ModalProps> = ({
   }, [onClose]);
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (!open) return;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -44,23 +41,17 @@ export const Modal: React.FC<ModalProps> = ({
         return;
       }
 
-      if (event.key !== 'Tab' || !panelRef.current) {
-        return;
-      }
+      if (event.key !== 'Tab' || !panelRef.current) return;
 
       const focusable = Array.from(
         panelRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )
       ).filter((element) => element.offsetParent !== null);
-
-      if (focusable.length === 0) {
-        return;
-      }
+      if (focusable.length === 0) return;
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
@@ -71,11 +62,9 @@ export const Modal: React.FC<ModalProps> = ({
     };
 
     document.addEventListener('keydown', handleKeyDown);
-
-    const firstField =
-      panelRef.current?.querySelector<HTMLElement>(
-        'input, select, textarea, [data-autofocus]'
-      ) ?? null;
+    const firstField = panelRef.current?.querySelector<HTMLElement>(
+      'input, select, textarea, [data-autofocus]'
+    );
     firstField?.focus();
 
     const previousOverflow = document.body.style.overflow;
@@ -88,12 +77,10 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [open]);
 
-  if (!open) {
-    return null;
-  }
+  if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4">
       <div
         ref={panelRef}
         role="dialog"
@@ -101,11 +88,11 @@ export const Modal: React.FC<ModalProps> = ({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          'bg-white rounded-xl w-full max-w-2xl shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto',
+          'bg-surface rounded-xl w-full max-w-2xl shadow-popover border border-slate-300 max-h-[90vh] overflow-y-auto',
           className
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-100">
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-slate-200">
           <div>
             <h2 id={titleId} className="text-base font-semibold text-slate-900">
               {title}
@@ -120,14 +107,14 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-10 min-w-10 grid place-items-center rounded-lg text-slate-400 hover:bg-surface-raised hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        <div className="px-5 py-5 sm:px-6">{children}</div>
         {footer && (
-          <div className="px-6 py-4 bg-slate-50/75 border-t border-slate-100 flex justify-end gap-2">
+          <div className="px-5 py-4 bg-surface-muted border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:px-6">
             {footer}
           </div>
         )}

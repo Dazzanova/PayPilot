@@ -5,72 +5,66 @@ export const Table: React.FC<React.TableHTMLAttributes<HTMLTableElement>> = ({
   children,
   className,
   ...props
-}) => {
-  return (
-    <div className="w-full overflow-x-auto">
-      <table className={cn('w-full text-left text-sm text-slate-600', className)} {...props}>
-        {children}
-      </table>
-    </div>
-  );
-};
+}) => (
+  <div className="w-full overflow-x-auto rounded-lg">
+    <table className={cn('w-full min-w-max text-left text-sm text-slate-600', className)} {...props}>
+      {children}
+    </table>
+  </div>
+);
 
 export const TableHeader: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = ({
   children,
   className,
   ...props
-}) => {
-  return (
-    <thead className={cn('bg-slate-50/75 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider', className)} {...props}>
-      {children}
-    </thead>
-  );
-};
+}) => (
+  <thead
+    className={cn(
+      'bg-surface-muted border-b border-slate-200 text-[10px] font-semibold text-slate-500 uppercase tracking-[0.12em]',
+      className
+    )}
+    {...props}
+  >
+    {children}
+  </thead>
+);
 
 export const TableBody: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = ({
   children,
   className,
   ...props
-}) => {
-  return (
-    <tbody className={cn('divide-y divide-slate-100', className)} {...props}>
-      {children}
-    </tbody>
-  );
-};
+}) => (
+  <tbody className={cn('divide-y divide-slate-200', className)} {...props}>
+    {children}
+  </tbody>
+);
 
 export const TableRow: React.FC<React.HTMLAttributes<HTMLTableRowElement>> = ({
   children,
   className,
   ...props
-}) => {
-  return (
-    <tr className={cn('hover:bg-slate-50/60 transition-colors', className)} {...props}>
-      {children}
-    </tr>
-  );
-};
+}) => (
+  <tr className={cn('hover:bg-surface-raised transition-colors', className)} {...props}>
+    {children}
+  </tr>
+);
 
 export const TableHead: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> = ({
   children,
   className,
   ...props
-}) => {
-  return (
-    <th className={cn('px-4 py-3.5 whitespace-nowrap', className)} {...props}>
-      {children}
-    </th>
-  );
-};
+}) => (
+  <th className={cn('px-4 py-3 whitespace-nowrap', className)} {...props}>
+    {children}
+  </th>
+);
 
 export const TableCell: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> = ({
   children,
   className,
   ...props
-}) => {
-  return (
-    <td className={cn('px-4 py-3.5 whitespace-nowrap', className)} {...props}>
-      {children}
-    </td>
-  );
-};
+}) => (
+  <td className={cn('px-4 py-3 whitespace-nowrap', className)} {...props}>
+    {children}
+  </td>
+);

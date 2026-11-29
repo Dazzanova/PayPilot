@@ -213,7 +213,7 @@ export const HomeDashboardPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Dashboard</h2>
+          <h2 className="text-xl font-semibold tracking-tight text-slate-900">Dashboard</h2>
           <p className="text-xs text-slate-500 mt-1">
             {SCOPE_COPY[dashboard.scope]}{' '}
             <span className="text-slate-400">Today is {formatDate(dashboard.today)}.</span>
@@ -245,14 +245,14 @@ export const HomeDashboardPage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
           <StatCard key={card.title} {...card} />
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <div>
               <CardTitle>Attendance today</CardTitle>
@@ -266,30 +266,48 @@ export const HomeDashboardPage: React.FC = () => {
             </Badge>
           </CardHeader>
           <CardContent>
-            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full bg-brand-500"
-                style={{
-                  width: `${attendanceTotal === 0 ? 0 : (attendance.present / Math.max(1, attendanceTotal)) * 100}%`,
-                }}
-              />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5 text-center">
-              {[
-                { label: 'Present', value: attendance.present, tone: 'text-emerald-600' },
-                { label: 'Remote', value: attendance.remote, tone: 'text-sky-600' },
-                { label: 'Half day', value: attendance.halfDay, tone: 'text-amber-600' },
-                { label: 'On leave', value: attendance.onLeave, tone: 'text-violet-600' },
-                { label: 'Absent', value: attendance.absent, tone: 'text-rose-600' },
-              ].map((item) => (
-                <div key={item.label} className="rounded-lg border border-slate-100 bg-slate-50/60 py-3">
-                  <p className={`text-lg font-bold ${item.tone}`}>{item.value}</p>
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500 mt-0.5">
-                    {item.label}
-                  </p>
+            {attendance.recorded === 0 ? (
+              <div className="flex min-h-40 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-surface-muted px-5 py-6 text-center">
+                <CalendarDays className="mb-3 h-5 w-5 text-slate-400" aria-hidden="true" />
+                <p className="text-sm font-medium text-slate-800">No attendance recorded</p>
+                <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
+                  Attendance has not been recorded for today.
+                </p>
+                <Link
+                  to="/attendance"
+                  className="mt-3 text-xs font-medium text-brand-300 underline-offset-4 hover:underline focus-visible:rounded-sm"
+                >
+                  Open attendance
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                  <div
+                    className="h-full bg-brand-500"
+                    style={{
+                      width: `${(attendance.present / Math.max(1, attendanceTotal)) * 100}%`,
+                    }}
+                  />
                 </div>
-              ))}
-            </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
+                  {[
+                    { label: 'Present', value: attendance.present, tone: 'text-emerald-600' },
+                    { label: 'Remote', value: attendance.remote, tone: 'text-sky-600' },
+                    { label: 'Half day', value: attendance.halfDay, tone: 'text-amber-600' },
+                    { label: 'On leave', value: attendance.onLeave, tone: 'text-violet-600' },
+                    { label: 'Absent', value: attendance.absent, tone: 'text-rose-600' },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-lg border border-slate-200 bg-surface-muted py-3">
+                      <p className={`text-lg font-bold ${item.tone}`}>{item.value}</p>
+                      <p className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-500">
+                        {item.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -371,8 +389,8 @@ export const HomeDashboardPage: React.FC = () => {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Recent leave</CardTitle>
             <Link
