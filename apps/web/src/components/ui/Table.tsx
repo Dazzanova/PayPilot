@@ -7,7 +7,7 @@ export const Table: React.FC<React.TableHTMLAttributes<HTMLTableElement>> = ({
   ...props
 }) => (
   <div className="w-full overflow-x-auto rounded-lg">
-    <table className={cn('w-full min-w-max text-left text-sm text-slate-600', className)} {...props}>
+    <table className={cn('w-full min-w-max text-left text-sm text-slate-600 [&_tbody_tr:last-child]:border-b-0', className)} {...props}>
       {children}
     </table>
   </div>
@@ -20,7 +20,7 @@ export const TableHeader: React.FC<React.HTMLAttributes<HTMLTableSectionElement>
 }) => (
   <thead
     className={cn(
-      'bg-surface-muted border-b border-slate-200 text-[10px] font-semibold text-slate-500 uppercase tracking-[0.12em]',
+      'bg-surface-muted/70 border-b border-slate-200 text-[11px] font-semibold text-slate-500 tracking-wide',
       className
     )}
     {...props}
@@ -44,7 +44,7 @@ export const TableRow: React.FC<React.HTMLAttributes<HTMLTableRowElement>> = ({
   className,
   ...props
 }) => (
-  <tr className={cn('hover:bg-surface-raised transition-colors', className)} {...props}>
+  <tr className={cn('hover:bg-surface-raised/70 transition-colors', className)} {...props}>
     {children}
   </tr>
 );

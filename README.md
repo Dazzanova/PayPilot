@@ -14,7 +14,7 @@ A multi-tenant Human Resource Management System (HRMS) and Payroll platform foun
 - **Payroll Cycles & Payslips:** Batch period runs, gross-to-net salary reconciliations, and payslip distribution.
 - **Multi-Tenant Foundation:** Database-enforced tenant isolation plus role-based access levels (`SUPER_ADMIN`, `ADMIN`, `HR_MANAGER`, `MANAGER`, `EMPLOYEE`).
 
-> **Current phase:** Supabase has been replaced with independently managed PostgreSQL and Keycloak. Authentication uses Authorization Code + PKCE S256, the API verifies Keycloak JWTs through JWKS, and PostgreSQL RLS isolates tenants using transaction-local context. The employee directory is backed by live database records with a validated API and audit logging. Payroll registers can now be imported and validated into dedicated import tables; the employee directory, attendance, leave, payroll imports, and payroll calculation are backed by live APIs, while dashboard analytics remain illustrative.
+> **Current state:** The Supabase-era runtime has been replaced with self-managed PostgreSQL and Keycloak. Authentication uses Authorization Code + PKCE S256; the API verifies Keycloak JWTs through JWKS; PostgreSQL RLS isolates tenants using transaction-local context. The employee directory, dashboard, attendance, leave, payroll imports, payroll calculations, payslips, and settings-backed statutory payroll features are connected to live APIs. The demo data and observability stack are optional local-development tooling.
 
 ---
 
@@ -43,15 +43,17 @@ paypilot/
 │   │       ├── components/           # Layout, auth guard, UI primitives
 │   │       ├── contexts/             # AuthContext (Keycloak session in memory)
 │   │       ├── pages/                # Navigable views
-│   │       ├── lib/                  # keycloak.ts, api.ts, utilities
+│   │       ├── lib/                  # Keycloak, API client, feature clients
+│   │       ├── types/                # Shared frontend DTOs
 │   │       └── main.tsx
 │   │
-│   └── api/                          # Backend Express Service
+│   └── api/                          # Backend Express service
 │       └── src/
 │           ├── config/               # Zod-validated environment config
-│           ├── lib/                  # Prisma singleton, tenant context, logger
-│           ├── middleware/           # Keycloak JWT verification, errors, logging
-│           ├── routes/               # API router & health endpoints
+│           ├── features/             # Attendance, dashboard, leave, payroll/imports
+│           ├── lib/                  # Prisma, tenant context, Keycloak admin, metrics
+│           ├── middleware/           # JWT verification, errors, logging
+│           ├── routes/               # Auth, employees, departments, health
 │           ├── types/                # Authenticated request/auth context types
 │           └── server.ts             # Express bootstrap & graceful shutdown
 │
@@ -188,6 +190,10 @@ npm run dev
 - API: http://localhost:4000
 - Keycloak: http://localhost:8080
 
+Vite binds strictly to port `5173`, which must match the Keycloak redirect URI.
+If the API listens on a different port or host, set `API_PROXY_TARGET` in the
+root `.env` (for example, `http://localhost:4100`).
+
 Or run them separately:
 
 ```bash
@@ -208,7 +214,7 @@ Sign in at http://localhost:5173/login with the provisioned email and developmen
 | `PAYPILOT_APP_USER`, `PAYPILOT_APP_PASSWORD` | Least-privileged runtime role |
 | `KEYCLOAK_DB_NAME`, `KEYCLOAK_DB_USER`, `KEYCLOAK_DB_PASSWORD` | Separate Keycloak database credentials |
 | `KEYCLOAK_PORT`, `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak bootstrap admin |
-| `PORT`, `CORS_ORIGIN`, `NODE_ENV` | API runtime settings |
+| `PORT`, `CORS_ORIGIN`, `NODE_ENV` | API runtime settings; Vite uses fixed port `5173` for Keycloak redirects |
 | `HOST` | API listen interface; `0.0.0.0` is required for Docker-hosted Prometheus |
 | `METRICS_TOKEN_FILE` | Path to the `/metrics` bearer token; relative paths resolve from the repo root |
 | `HOST_GID` | Host group id that owns the metrics token; Prometheus joins this group via `group_add` to read the Compose secret |
@@ -217,9 +223,10 @@ Sign in at http://localhost:5173/login with the provisioned email and developmen
 | `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID` | Keycloak server and public client |
 | `KEYCLOAK_ISSUER`, `KEYCLOAK_AUDIENCE` | Exact JWT issuer and API audience |
 | `KEYCLOAK_JWKS_URI` | Optional JWKS override; defaults to issuer `/protocol/openid-connect/certs` |
-| `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` | Confidential service-account client used to invite employees |
+| `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` | Confidential service-account client used to invite employees; existing accounts are not password-reset |
 | `KEYCLOAK_DEV_USER_PASSWORD` | Development-only password used by provisioning |
 | `VITE_API_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, `VITE_KEYCLOAK_CLIENT_ID` | Frontend build-time configuration |
+| `API_PROXY_TARGET` | Optional Vite development proxy target; defaults to `http://localhost:4000` |
 | `PROMETHEUS_PORT`, `GRAFANA_PORT` | Localhost-bound Prometheus and Grafana ports |
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login |
 
@@ -471,14 +478,21 @@ The old `PATCH /leave-requests/:id/review` endpoint is replaced by
 
 HR invites an employee from the **Employee Directory** using the invite action on
 any employee row without an account. The dialog asks for the account role
-(`EMPLOYEE` or `MANAGER`) and returns a one-time temporary password.
+(`EMPLOYEE` or `MANAGER`); a newly created account receives a one-time temporary
+password, while an already-linked identity is not reset.
 
-- The account is created in Keycloak through the confidential `paypilot-admin`
-  service-account client, then linked to the employee by the exact Keycloak
-  subject. There is no email auto-linking at login.
-- The temporary password is shown once in the dialog and is never logged,
-  stored, or written to the audit log. Keycloak marks it as temporary so the
-  employee must change it at first sign-in.
+A new account is created in Keycloak through the confidential `paypilot-admin`
+service-account client, then linked to the employee by the exact Keycloak
+subject. There is no email auto-linking at login. New invitations do not mark an
+email address verified; configure and use an email-verification flow before
+relying on verified email as an identity proof.
+
+- A newly generated temporary password is shown once in the dialog and is never
+  logged, stored, or written to the audit log. Keycloak requires the employee to
+  change it at first sign-in.
+- An existing Keycloak account is never password-reset. It can only be linked
+  when its subject already matches the same-tenant PayPilot user's stored
+  identity; otherwise the invite is rejected for administrator review.
 - If an unlinked PayPilot user already exists for that email in the same
   organization, it is reused instead of duplicated. Inviting an email that
   belongs to another organization or to another employee fails with `409`.
@@ -526,25 +540,22 @@ editable configuration.
 
 ### Protected (Bearer token required)
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/auth/me` | Authenticated user's profile, role, and organization |
-| `GET` | `/api/employees` | Paginated employee list with search, filters, and summary |
-| `GET` | `/api/employees/:id` | Single employee |
-| `POST` | `/api/employees` | Create an employee |
-| `PATCH` | `/api/employees/:id` | Update employee fields |
-| `PATCH` | `/api/employees/:id/status` | Change employee status |
-| `POST` | `/api/employees/:id/invite` | Invite an employee and return the one-time password |
-| `GET` | `/api/dashboard` | Role-aware dashboard summary for the signed-in user |
-| `GET` | `/api/departments` | Departments for the current organization |
-| `POST` | `/api/payroll-imports` | Upload a `text/csv` payroll register with `X-File-Name` |
-| `GET` | `/api/payroll-imports` | Paginated import history with optional `status` |
-| `GET` | `/api/payroll-imports/:id` | Import batch detail and counts |
-| `GET` | `/api/payroll-imports/:id/records` | Paginated imported records with optional `valid` |
-| `GET` | `/api/payroll-imports/:id/findings` | Paginated findings with optional `severity` and `ruleCode` |
-| `GET` | `/api/payroll-imports/:id/exception-report` | Downloadable CSV exception report |
+| Route group | Main operations |
+|---|---|
+| `/api/auth` | Current profile and organization (`GET /me`) |
+| `/api/employees`, `/api/departments` | Directory search, create/update/status, invitations, and department lookup |
+| `/api/dashboard` | Role-aware organization, team, or employee summary |
+| `/api/attendance` | Attendance listing/punches, HR record upsert, offices, settings, assignments, and timesheet export |
+| `/api/leave-requests`, `/api/holidays` | Leave requests, approval decisions/cancellation, and organization holiday calendar |
+| `/api/payroll-runs`, `/api/payslips` | Payroll run lifecycle, payslips, and CSV export |
+| `/api/payroll-deduction-rules`, `/api/payroll-tax-slabs`, `/api/payroll-statutory-settings`, `/api/payroll-professional-tax` | Organization payroll and statutory settings |
+| `/api/payroll-imports` | CSV upload, history/detail/records/findings, and exception report download |
 
-Employee and department endpoints require `SUPER_ADMIN`, `ADMIN`, or `HR_MANAGER`. Employee numbers are generated server-side (`PP-1001`, `PP-1002`, …). Employees are offboarded by changing status, never by hard delete. Payroll import endpoints use the same HR role restriction.
+Employee and department mutations require `SUPER_ADMIN`, `ADMIN`, or
+`HR_MANAGER`. Attendance, leave, payroll, and export authorization varies by
+role; the API applies tenant scope and role checks on each operation. Employee
+numbers are generated server-side (`PP-1001`, `PP-1002`, …). Employees are
+offboarded by changing status, never by hard delete.
 
 ### Payroll register imports
 
@@ -569,12 +580,11 @@ The web app exposes **Payroll Imports** at `/payroll/imports` with upload, histo
 
 ---
 
-## 16. Next Implementation Milestones
+## 16. Known limitations
 
-1. ~~**Authentication & tenant isolation:**~~ Complete — Keycloak OIDC, JWKS verification, provider-neutral identity mapping, native PostgreSQL RLS.
-2. ~~**Employee Directory CRUD:**~~ Complete — validated API, tenant-scoped service, RLS enforcement, audit logging, live UI with create/edit and status changes.
-3. ~~**Payroll Import & Integrity Validation:**~~ Complete — CSV register upload, deterministic findings, persisted batches/records, history/detail APIs, exception reports, and the Payroll Imports UI.
-4. ~~**Attendance System:**~~ Complete — optional geofence enforcement, multi-office locations, device flags, organization-timezone work dates, and CSV timesheet export.
-5. ~~**Leave Approval Engine:**~~ Complete — manager→HR approval chain with per-step history, employee cancellation, and an org-wide holiday calendar that drives leave and payroll working days.
-6. ~~**Payroll Calculation Engine:**~~ Complete — salary-plus-attendance proration, configurable flat-rate deductions, guarded run lifecycle, structured payslips, and CSV export. India statutory deductions (PF, ESI, professional tax, new-regime TDS) are effective-dated and configurable from **Payroll Settings**. PDF payslips, employer contributions, and old-regime tax planning remain future work.
-7. ~~**Self-Service Accounts & Live Dashboard:**~~ Complete — HR invitations create linked Keycloak accounts with a one-time temporary password, status changes sync the account, and `/` shows role-aware live data for HR, managers, and employees.
+- PDF payslip generation, employer-side statutory contributions, and old-regime tax
+  planning are not implemented; payroll currently provides structured payslips
+  and CSV export, with India new-regime TDS support.
+- `/settings` is currently a read-only account and organization overview.
+- The demo seed is for local/demo environments only and refuses to run when
+  `NODE_ENV=production`.

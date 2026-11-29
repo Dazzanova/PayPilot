@@ -8,8 +8,10 @@ import React, {
 import {
   getLoginRedirectUri,
   getLogoutRedirectUri,
+  getRegistrationRedirectUri,
   initKeycloak,
   keycloak,
+  SESSION_EXPIRED_EVENT,
 } from '../lib/keycloak';
 
 export interface AuthUser {
@@ -33,8 +35,11 @@ interface AuthContextType {
   organization: Organization | null;
   loading: boolean;
   error: string | null;
-  signIn: () => Promise<void>;
+  provisioningRequired: boolean;
+  signIn: (destination?: string) => Promise<void>;
+  signUp: () => Promise<void>;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<boolean>;
   getAccessToken: () => Promise<string | null>;
 }
 
@@ -48,20 +53,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [provisioningRequired, setProvisioningRequired] = useState(false);
 
   const clearSession = useCallback(() => {
     keycloak.clearToken();
     setAuthenticated(false);
     setUser(null);
     setOrganization(null);
+    setProvisioningRequired(false);
   }, []);
 
-  const loadUserProfile = useCallback(async () => {
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      clearSession();
+      setError('Your session has expired. Please sign in again.');
+    };
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () =>
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, [clearSession]);
+
+  const loadUserProfile = useCallback(async (): Promise<boolean> => {
     if (!keycloak.token) {
       setUser(null);
       setOrganization(null);
       setError('Your session has expired. Please sign in again.');
-      return;
+      return false;
     }
 
     const response = await fetch(`${API_BASE_URL}/auth/me`, {
@@ -71,12 +89,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (response.status === 401) {
+      const failure = await response.json().catch(() => null);
       setUser(null);
       setOrganization(null);
-      setError(
-        'Your Keycloak account is not linked to a PayPilot user. Contact an administrator.'
-      );
-      return;
+
+      if (failure?.error?.code === 'IDENTITY_NOT_PROVISIONED') {
+        setProvisioningRequired(true);
+        setError(null);
+      } else {
+        setProvisioningRequired(false);
+        setError(failure?.error?.message || 'Your session is not authorized. Please sign in again.');
+      }
+      return false;
     }
 
     if (!response.ok) {
@@ -91,7 +115,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     setUser(data.data.user);
     setOrganization(data.data.organization);
+    setProvisioningRequired(false);
     setError(null);
+    return true;
   }, []);
 
   useEffect(() => {
@@ -162,17 +188,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [authenticated, clearSession]);
 
-  const signIn = async () => {
+  const signIn = async (destination?: string) => {
     setLoading(true);
     setError(null);
 
     try {
-      await keycloak.login({ redirectUri: getLoginRedirectUri() });
+      await keycloak.login({ redirectUri: getLoginRedirectUri(destination) });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to sign in');
       setLoading(false);
     }
   };
+
+  const signUp = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      await keycloak.register({ redirectUri: getRegistrationRedirectUri() });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to start registration');
+      setLoading(false);
+    }
+  };
+
+  const refreshProfile = async (): Promise<boolean> => loadUserProfile();
 
   const signOut = async () => {
     setLoading(true);
@@ -206,8 +246,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     organization,
     loading,
     error,
+    provisioningRequired,
     signIn,
+    signUp,
     signOut,
+    refreshProfile,
     getAccessToken,
   };
 

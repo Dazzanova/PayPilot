@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Calendar,
-  CheckCircle,
-  Clock,
-  Laptop,
+
   Loader2,
   LogIn,
   LogOut,
@@ -135,9 +133,9 @@ export const AttendancePage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Attendance & Time Logs</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Daily attendance records, self-service clock in/out, and timesheet export.
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Attendance</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Daily records, attendance actions, and timesheet review.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -177,19 +175,26 @@ export const AttendancePage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4"><div className="flex items-center gap-2 text-emerald-600"><CheckCircle className="w-4 h-4" /><span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Present</span></div><p className="text-2xl font-bold text-slate-900 mt-2">{summary?.present ?? 0}</p></Card>
-        <Card className="p-4"><div className="flex items-center gap-2 text-sky-600"><Laptop className="w-4 h-4" /><span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Remote</span></div><p className="text-2xl font-bold text-slate-900 mt-2">{summary?.remote ?? 0}</p></Card>
-        <Card className="p-4"><div className="flex items-center gap-2 text-amber-600"><Clock className="w-4 h-4" /><span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Half Day</span></div><p className="text-2xl font-bold text-slate-900 mt-2">{summary?.halfDay ?? 0}</p></Card>
-        <Card className="p-4"><div className="flex items-center gap-2 text-rose-600"><Calendar className="w-4 h-4" /><span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Leave/Absent</span></div><p className="text-2xl font-bold text-slate-900 mt-2">{(summary?.onLeave ?? 0) + (summary?.absent ?? 0)}</p></Card>
-      </div>
+      <section aria-label="Attendance summary" className="grid grid-cols-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        {[
+          { label: 'Present', value: summary?.present ?? 0 },
+          { label: 'Remote', value: summary?.remote ?? 0 },
+          { label: 'Half day', value: summary?.halfDay ?? 0 },
+          { label: 'Leave or absent', value: (summary?.onLeave ?? 0) + (summary?.absent ?? 0) },
+        ].map((item) => (
+          <div key={item.label} className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs font-medium text-slate-500">{item.label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{item.value}</p>
+          </div>
+        ))}
+      </section>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-surface-muted/70 p-4">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-slate-500" />
             <label className="text-xs font-semibold text-slate-800" htmlFor="attendance-date">Work Date</label>
-            <input id="attendance-date" type="date" value={workDate} onChange={(event) => setWorkDate(event.target.value)} className="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700" />
+            <input id="attendance-date" type="date" value={workDate} onChange={(event) => setWorkDate(event.target.value)} className="min-h-10 rounded-lg border border-slate-300 bg-surface-input px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20" />
           </div>
           <div className="flex items-center gap-3">
             {isHr && (

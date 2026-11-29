@@ -207,8 +207,18 @@ export async function punchAttendance(
   }
 
   const candidates = await loadGeofenceCandidates(tx, organizationId, employee.officeLocationId);
+  const location =
+    input.location &&
+    typeof input.location.latitude === 'number' &&
+    typeof input.location.longitude === 'number'
+      ? {
+          latitude: input.location.latitude,
+          longitude: input.location.longitude,
+          accuracyMeters: input.location.accuracyMeters ?? null,
+        }
+      : null;
   const evaluation = evaluateGeofence({
-    location: input.location ?? null,
+    location,
     candidates,
     enforcementEnabled: organization.geofenceEnabled,
   });
@@ -222,8 +232,6 @@ export async function punchAttendance(
   if (evaluation.reason === 'OUTSIDE_GEOFENCE') {
     throw new HttpError(422, 'OUTSIDE_GEOFENCE', `You are ${evaluation.distanceMeters} m from ${evaluation.officeName}, outside the allowed radius`);
   }
-
-  const location = input.location ?? null;
 
   if (input.action === 'in') {
     const device = await resolveDevice(

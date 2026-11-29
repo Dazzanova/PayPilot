@@ -39,8 +39,8 @@ export const PayrollSettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Payroll Settings</h2>
-        <p className="text-xs text-slate-500 mt-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Payroll settings</h1>
+        <p className="mt-1 text-sm text-slate-500">
           Custom deductions, income-tax slabs, and statutory rates used by payroll runs.
         </p>
       </div>

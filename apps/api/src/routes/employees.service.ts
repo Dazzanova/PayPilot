@@ -295,7 +295,7 @@ export interface InvitedAccount {
   userId: string;
   email: string;
   role: UserRole;
-  temporaryPassword: string;
+  temporaryPassword: string | null;
 }
 
 export async function inviteEmployee(
@@ -364,6 +364,18 @@ export async function inviteEmployee(
   };
 
   try {
+    if (
+      !provisioned.created &&
+      (!existingUser?.identitySubject ||
+        existingUser.identitySubject !== provisioned.subject)
+    ) {
+      throw new HttpError(
+        409,
+        'KEYCLOAK_ACCOUNT_ALREADY_EXISTS',
+        'An account already exists for this email and is not linked to this PayPilot user'
+      );
+    }
+
     if (
       existingUser?.identitySubject &&
       existingUser.identitySubject !== provisioned.subject

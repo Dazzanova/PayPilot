@@ -68,8 +68,9 @@ function statusBadge(status: PayrollStatus) {
 }
 
 export const PayrollPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, organization } = useAuth();
   const isHr = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN' || user?.role === 'HR_MANAGER';
+  const currency = organization?.currency ?? 'USD';
 
   const [runs, setRuns] = useState<PayrollRunSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -181,9 +182,9 @@ export const PayrollPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Payroll Runs</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Calculate, approve, and disburse payroll from salary, attendance, and approved leave.
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Payroll</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Prepare pay runs, review calculations, and track payment status.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -259,14 +260,14 @@ export const PayrollPage: React.FC = () => {
                       <TableCell>{formatDate(run.payDate)}</TableCell>
                       <TableCell>{statusBadge(run.status)}</TableCell>
                       <TableCell className="text-right">{run.payslipCount}</TableCell>
-                      <TableCell className="text-right">
-                        {formatMoney(Number(run.totalGross))}
+                      <TableCell className="text-right tabular-nums">
+                        {formatMoney(Number(run.totalGross), currency)}
                       </TableCell>
-                      <TableCell className="text-right">
-                        {formatMoney(Number(run.totalDeductions))}
+                      <TableCell className="text-right tabular-nums">
+                        {formatMoney(Number(run.totalDeductions), currency)}
                       </TableCell>
-                      <TableCell className="text-right font-medium">
-                        {formatMoney(Number(run.totalNet))}
+                      <TableCell className="text-right font-semibold tabular-nums text-slate-900">
+                        {formatMoney(Number(run.totalNet), currency)}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1.5">

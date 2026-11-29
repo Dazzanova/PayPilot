@@ -84,7 +84,7 @@ async function signToken(
     kid?: string;
   } = {}
 ): Promise<string> {
-  return new SignJWT({ email: 'someone@example.com' })
+  return new SignJWT({ email: 'someone@example.com', email_verified: true })
     .setProtectedHeader({ alg: 'RS256', kid: overrides.kid ?? 'test-key' })
     .setIssuer(overrides.issuer ?? issuer)
     .setAudience(overrides.audience ?? audience)
@@ -111,6 +111,8 @@ describe('Keycloak access token verification', () => {
 
     assert.strictEqual(identity.issuer, issuer);
     assert.strictEqual(identity.subject, 'keycloak-subject');
+    assert.strictEqual(identity.email, 'someone@example.com');
+    assert.strictEqual(identity.emailVerified, true);
   });
 
   it('rejects a token from the wrong issuer', async () => {

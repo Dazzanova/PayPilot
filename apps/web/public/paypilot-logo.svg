@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 128" fill="none">
+  <g transform="translate(0 0) scale(1)">
+    <path fill="#F5F7FB" d="M17 15h54c30 0 47 18 47 46 0 22-11 38-32 50l-20 12V99l11-7c13-8 19-17 19-31 0-17-10-27-26-27H40l18 18h16c8 0 13 5 13 13 0 6-3 10-9 14l-18 10V67H44L21 43C13 35 8 27 11 20c1-3 3-5 6-5Z"/>
+    <path fill="#1769FF" d="M12 77 80 39v22L12 100V77Z"/>
+    <path fill="#1684FF" d="m12 103 48-27v22l-48 27v-22Z"/>
+  </g>
+  <text x="145" y="88" fill="#F5F7FB" font-family="Manrope, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">PayPilot</text>
+</svg>

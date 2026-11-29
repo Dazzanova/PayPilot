@@ -4,7 +4,7 @@ import { HttpError } from './httpError';
 
 export interface ProvisionedAccount {
   subject: string;
-  temporaryPassword: string;
+  temporaryPassword: string | null;
   created: boolean;
 }
 
@@ -155,7 +155,7 @@ export function createKeycloakAdminProvisioner(
             firstName,
             lastName,
             enabled: true,
-            emailVerified: true,
+            emailVerified: false,
           }),
         });
         if (!response.ok) {
@@ -166,6 +166,10 @@ export function createKeycloakAdminProvisioner(
         if (!user) {
           throw unavailable();
         }
+      }
+
+      if (!created) {
+        return { subject: user.id, temporaryPassword: null, created: false };
       }
 
       const password = temporaryPassword();
@@ -179,13 +183,11 @@ export function createKeycloakAdminProvisioner(
       });
 
       if (!reset.ok) {
-        if (created) {
-          await deleteAccount(user.id).catch(() => undefined);
-        }
+        await deleteAccount(user.id).catch(() => undefined);
         throw unavailable();
       }
 
-      return { subject: user.id, temporaryPassword: password, created };
+      return { subject: user.id, temporaryPassword: password, created: true };
     },
 
     deleteAccount,

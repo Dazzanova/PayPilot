@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Building, CheckCircle2, LogOut, Menu, Settings } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { CheckCircle2, LogOut, Menu, Settings } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface TopNavProps {
@@ -9,23 +9,8 @@ interface TopNavProps {
 
 const HR_ROLES = ['SUPER_ADMIN', 'ADMIN', 'HR_MANAGER'];
 
-const pageTitles: Record<string, { title: string; subtitle: string }> = {
-  '/': { title: 'Dashboard', subtitle: 'A live view of your people and daily operations' },
-  '/employees': { title: 'Employees', subtitle: 'People, roles, and account access' },
-  '/attendance': { title: 'Attendance', subtitle: 'Daily presence and time records' },
-  '/leave': { title: 'Leave', subtitle: 'Requests, balances, and approvals' },
-  '/payroll': { title: 'Payroll', subtitle: 'Payroll runs and payment status' },
-  '/payroll/imports': { title: 'Payroll imports', subtitle: 'Upload registers and review validation' },
-  '/payroll/imports/:id': { title: 'Import detail', subtitle: 'Records, findings, and exceptions' },
-  '/payroll/runs/:id': { title: 'Payroll run', subtitle: 'Run totals, payslips, and lifecycle' },
-  '/payroll/my-payslips': { title: 'My payslips', subtitle: 'Your pay history and deductions' },
-  '/payroll/settings': { title: 'Payroll settings', subtitle: 'Deductions and statutory rates' },
-  '/departments': { title: 'Departments', subtitle: 'Organization structure and teams' },
-  '/settings': { title: 'Settings', subtitle: 'Organization and system information' },
-};
 
 export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu }) => {
-  const location = useLocation();
   const navigate = useNavigate();
   const { user, organization, signOut } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -40,14 +25,6 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu }) => {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [showUserMenu]);
 
-  const currentInfo =
-    pageTitles[location.pathname] ||
-    (location.pathname.startsWith('/payroll/imports/')
-      ? pageTitles['/payroll/imports/:id']
-      : undefined) ||
-    (location.pathname.startsWith('/payroll/runs/')
-      ? pageTitles['/payroll/runs/:id']
-      : undefined) || { title: 'PayPilot', subtitle: 'People operations and payroll' };
 
   const handleSignOut = async () => {
     try {
@@ -67,7 +44,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu }) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-surface px-3 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-surface px-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-3 sm:gap-4">
         <button
           type="button"
@@ -78,29 +55,14 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu }) => {
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900 sm:text-base">
-            {currentInfo.title}
-          </h1>
-          <p className="hidden truncate text-[11px] text-slate-500 md:block">
-            {currentInfo.subtitle}
+          <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-slate-500">Workspace</p>
+          <p className="max-w-[min(42vw,22rem)] truncate text-sm font-semibold tracking-tight text-slate-900">
+            {organization?.name ?? 'PayPilot'}
           </p>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-        {organization && (
-          <div className="hidden min-w-0 items-center gap-2.5 rounded-lg border border-slate-300 bg-surface-muted px-3 py-1.5 sm:flex">
-            <Building className="h-4 w-4 shrink-0 text-brand-400" aria-hidden="true" />
-            <div className="min-w-0 text-left">
-              <span className="block max-w-40 truncate text-xs font-medium text-slate-800">
-                {organization.name}
-              </span>
-              <span className="block truncate text-[10px] leading-4 text-slate-500">
-                {organization.slug}
-              </span>
-            </div>
-          </div>
-        )}
 
         <div className="relative flex items-center border-l border-slate-300 pl-2 sm:pl-4">
           <button

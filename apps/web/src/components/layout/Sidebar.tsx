@@ -95,14 +95,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       <aside
         aria-label="Primary navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-slate-200 bg-sidebar text-slate-300 transition-transform duration-200 ease-out lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col border-r border-slate-200 bg-sidebar text-slate-300 transition-transform duration-200 ease-out lg:static lg:translate-x-0',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
           <NavLink to="/" className="group flex items-center gap-3" onClick={onClose}>
-            <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 text-lg font-semibold text-white transition-colors group-hover:bg-brand-500">
-              P
+            <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 transition-colors group-hover:bg-brand-500">
+              <img className="h-7 w-7" src="/paypilot-mark.svg" alt="" />
             </div>
             <div>
               <div className="text-sm font-semibold tracking-tight text-white">PayPilot</div>
@@ -122,10 +122,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        <nav className="dark-scrollbar flex-1 space-y-6 overflow-y-auto px-3 py-5">
+        <nav className="dark-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {visibleSections.map((section) => (
             <section key={section.label} aria-label={section.label}>
-              <h2 className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              <h2 className="px-3 pb-2 text-[10px] font-semibold tracking-wide text-slate-500">
                 {section.label}
               </h2>
               <div className="space-y-1">
@@ -139,10 +139,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                       end={item.path === '/' || item.path === '/payroll'}
                       className={({ isActive }) =>
                         cn(
-                          'group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                          'group relative flex min-h-9 items-center gap-3 rounded-md px-3 text-[13px] font-medium transition-colors',
                           isActive
-                            ? 'border border-brand-400/20 bg-brand-600/15 text-brand-300'
-                            : 'border border-transparent text-slate-400 hover:bg-sidebar-raised hover:text-slate-100'
+                            ? 'bg-sidebar-raised text-slate-100 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand-400'
+                            : 'text-slate-400 hover:bg-sidebar-raised/70 hover:text-slate-100'
                         )
                       }
                     >
@@ -156,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           ))}
         </nav>
 
-        <div className="m-3 rounded-lg border border-slate-300/70 bg-sidebar-raised px-3.5 py-3">
+        <div className="m-3 border-t border-slate-200 px-3 pt-4">
           <div className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold text-slate-200">
             <ShieldCheck className="h-3.5 w-3.5 text-brand-400" aria-hidden="true" />
             <span>{user?.role.replace(/_/g, ' ') ?? 'No role'}</span>

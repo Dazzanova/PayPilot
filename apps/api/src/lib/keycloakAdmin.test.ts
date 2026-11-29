@@ -25,7 +25,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 describe('keycloakAdmin', () => {
-  it('creates a user, sets a temporary password, and reuses an existing user', async () => {
+  it('creates a user with a temporary password without verifying the email', async () => {
     let created = false;
     const { fetchImpl, calls } = fakeFetch((call) => {
       if (call.url.endsWith('/protocol/openid-connect/token')) {
@@ -63,13 +63,16 @@ describe('keycloakAdmin', () => {
 
     assert.equal(result.subject, 'kc-1');
     assert.equal(result.created, true);
-    assert.ok(result.temporaryPassword.length >= 12);
+    assert.ok(result.temporaryPassword && result.temporaryPassword.length >= 12);
 
     const reset = calls.find((call) => call.url.endsWith('/reset-password'));
     assert.ok(reset);
     const body = JSON.parse(String(reset.init?.body));
     assert.equal(body.temporary, true);
     assert.equal(body.value, result.temporaryPassword);
+    const create = calls.find((call) => call.init?.method === 'POST' && call.url.endsWith('/users'));
+    assert.ok(create);
+    assert.equal(JSON.parse(String(create.init?.body)).emailVerified, false);
     assert.equal(calls.filter((call) => call.url.endsWith('/token')).length, 1);
   });
 
@@ -80,9 +83,6 @@ describe('keycloakAdmin', () => {
       }
       if (call.url.includes('/users?')) {
         return json([{ id: 'kc-existing', username: 'existing@example.com' }]);
-      }
-      if (call.url.endsWith('/users/kc-existing/reset-password')) {
-        return new Response(null, { status: 204 });
       }
       throw new Error(`unexpected ${call.init?.method} ${call.url}`);
     });
@@ -103,6 +103,11 @@ describe('keycloakAdmin', () => {
 
     assert.equal(result.created, false);
     assert.equal(result.subject, 'kc-existing');
+    assert.equal(result.temporaryPassword, null);
+    assert.equal(
+      calls.some((call) => call.url.includes('/reset-password')),
+      false
+    );
     assert.equal(
       calls.some((call) => call.init?.method === 'POST' && call.url.endsWith('/users')),
       false

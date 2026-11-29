@@ -1,5 +1,6 @@
 import { Request } from 'express';
 import { UserRole } from '@prisma/client';
+import type { VerifiedKeycloakIdentity } from '../middleware/auth';
 
 export interface AuthenticatedUser {
   id: string;
@@ -26,4 +27,5 @@ export interface AuthContext {
 
 export interface AuthenticatedRequest extends Request {
   auth?: AuthContext;
+  verifiedIdentity?: VerifiedKeycloakIdentity;
 }
