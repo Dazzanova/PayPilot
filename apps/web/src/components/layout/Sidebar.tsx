@@ -101,8 +101,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
           <NavLink to="/" className="group flex items-center gap-3" onClick={onClose}>
-            <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 text-lg font-semibold text-white transition-colors group-hover:bg-brand-500">
-              P
+            <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 transition-colors group-hover:bg-brand-500">
+              <img className="h-7 w-7" src="/paypilot-mark.svg" alt="" />
             </div>
             <div>
               <div className="text-sm font-semibold tracking-tight text-white">PayPilot</div>

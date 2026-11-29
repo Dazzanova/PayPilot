@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
-  Building2,
+
   CalendarCheck2,
   CircleDollarSign,
   Clock3,
@@ -77,8 +77,7 @@ export const LoginPage: React.FC = () => {
         <div className="entry-intro-scroll">
           <div className="entry-intro-inner">
           <a className="entry-brand" href="/login" aria-label="PayPilot home">
-            <span className="entry-brand-mark"><Building2 aria-hidden="true" /></span>
-            <span>PayPilot</span>
+            <img className="entry-brand-logo" src="/paypilot-logo.svg" alt="PayPilot" />
           </a>
 
           <div className="entry-copy" data-entry="intro">
@@ -184,7 +183,7 @@ export const LoginPage: React.FC = () => {
       <section className="entry-auth" aria-labelledby="auth-title">
         <div className="entry-auth-inner">
           <div className="entry-mobile-brand entry-brand" aria-hidden="true">
-            <span className="entry-brand-mark"><Building2 /></span><span>PayPilot</span>
+            <img className="entry-brand-logo" src="/paypilot-logo.svg" alt="" />
           </div>
           <div className="auth-heading">
             <p className="auth-overline">Your workspace starts here</p>

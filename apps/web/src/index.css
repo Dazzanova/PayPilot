@@ -202,6 +202,7 @@
 }
 
 .entry-brand-mark svg { width: 18px; height: 18px; stroke-width: 1.8; }
+.entry-brand-logo { display: block; width: 158px; height: auto; }
 .entry-copy { margin: clamp(42px, 6.5vh, 68px) 0 28px; animation: entry-rise 550ms ease both; }
 .entry-eyebrow, .auth-overline {
   margin: 0 0 15px;
@@ -331,6 +332,7 @@
 .onboarding-card-head { text-align: center; }
 .onboarding-mark { width: 42px; height: 42px; display: grid; place-items: center; margin: 0 auto 18px; border: 1px solid #344456; border-radius: 11px; background: #19263a; color: #a9bde5; }
 .onboarding-mark svg { width: 20px; height: 20px; }
+.onboarding-mark img { width: 30px; height: 30px; }
 .onboarding-card h1 { margin: 0; color: #edf2f8; font-size: 25px; font-weight: 580; letter-spacing: -0.04em; line-height: 1.2; }
 .onboarding-card-head > p:last-child, .onboarding-pending > p { margin: 11px auto 0; color: #9aa8b8; font-size: 13px; line-height: 1.7; }
 .onboarding-form { display: grid; margin-top: 27px; }

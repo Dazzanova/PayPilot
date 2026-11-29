@@ -1,6 +1,6 @@
 import React, { FormEvent, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2, LoaderCircle, ShieldCheck } from 'lucide-react';
+import { ArrowRight, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -102,11 +102,11 @@ export const OnboardingPage: React.FC = () => {
     <main className="onboarding-page">
       <div className="onboarding-shell">
         <a className="entry-brand onboarding-brand" href="/login" aria-label="PayPilot">
-          <span className="entry-brand-mark"><Building2 aria-hidden="true" /></span><span>PayPilot</span>
+          <img className="entry-brand-logo" src="/paypilot-logo.svg" alt="PayPilot" />
         </a>
         <section className="onboarding-card" aria-labelledby="onboarding-title">
           <div className="onboarding-card-head">
-            <span className="onboarding-mark"><Building2 aria-hidden="true" /></span>
+            <span className="onboarding-mark"><img src="/paypilot-mark.svg" alt="" /></span>
             <p className="auth-overline">One last step</p>
             <h1 id="onboarding-title">Set up your workspace</h1>
             <p>Your account is authenticated. Add your organization details to create a private PayPilot workspace.</p>
