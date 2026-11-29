@@ -284,15 +284,15 @@ npm run db:migrate
 ```bash
 npm run prisma:validate
 npm run typecheck
-npm run build
+npm run typecheck:tests --workspace=apps/api
 npm test
+npm run build
 
-# Requires the Docker stack and DIRECT_URL.
-# Runs the real-PostgreSQL RLS and identity-resolution suites.
+# Requires a disposable PostgreSQL database and valid DATABASE_URL/DIRECT_URL.
 npm run test:integration
 ```
 
-`RUN_DB_INTEGRATION=1` gates database integration tests. Without it, those suites are skipped while unit tests still run.
+`npm test` runs API tests (database suites are skipped by default) and web behavior tests. `npm run test:integration` sets `RUN_DB_INTEGRATION=1` and runs the API suite against PostgreSQL. It mutates fixed test fixtures: use only a disposable local database, never a shared or production database. See [docs/TESTING.md](docs/TESTING.md) for test scope, setup, CI coverage, and safety details.
 
 ---
 
