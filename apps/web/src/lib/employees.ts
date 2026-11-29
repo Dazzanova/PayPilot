@@ -4,6 +4,8 @@ import type {
   EmployeeCreateInput,
   EmployeeDto,
   EmployeeFilters,
+  EmployeeInviteInput,
+  EmployeeInviteResult,
   EmployeeListResult,
   EmployeeStatus,
   EmployeeUpdateInput,
@@ -48,6 +50,13 @@ export function changeEmployeeStatus(
   status: EmployeeStatus
 ): Promise<{ employee: EmployeeDto }> {
   return api.patch<{ employee: EmployeeDto }>(`/employees/${id}/status`, { status });
+}
+
+export function inviteEmployee(
+  id: string,
+  input: EmployeeInviteInput
+): Promise<EmployeeInviteResult> {
+  return api.post<EmployeeInviteResult>(`/employees/${id}/invite`, input);
 }
 
 export function listDepartments(): Promise<{ departments: DepartmentDto[] }> {
