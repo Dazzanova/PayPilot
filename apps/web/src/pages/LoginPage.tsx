@@ -6,7 +6,8 @@ import {
   Building2,
   CalendarCheck2,
   CircleDollarSign,
-  Fingerprint,
+  Clock3,
+  FileCheck2,
   LogIn,
   ShieldCheck,
   UsersRound,
@@ -73,7 +74,8 @@ export const LoginPage: React.FC = () => {
   return (
     <main className="entry-page">
       <section className="entry-intro" aria-labelledby="entry-title">
-        <div className="entry-intro-inner">
+        <div className="entry-intro-scroll">
+          <div className="entry-intro-inner">
           <a className="entry-brand" href="/login" aria-label="PayPilot home">
             <span className="entry-brand-mark"><Building2 aria-hidden="true" /></span>
             <span>PayPilot</span>
@@ -131,6 +133,50 @@ export const LoginPage: React.FC = () => {
             <div><BadgeCheck aria-hidden="true" /><span>Streamlined approvals</span></div>
             <div><ShieldCheck aria-hidden="true" /><span>Secure payroll operations</span></div>
           </div>
+          </div>
+
+          <section className="intro-detail-section" aria-labelledby="intro-people-title">
+            <div className="intro-section-heading">
+              <p className="entry-eyebrow"><span /> The everyday essentials</p>
+              <h2 id="intro-people-title">Less chasing. A clearer picture of your people.</h2>
+              <p>Bring the details and routines that keep a team running into one calm, connected place.</p>
+            </div>
+            <div className="intro-feature-list">
+              <article className="intro-feature">
+                <span className="intro-feature-icon"><UsersRound aria-hidden="true" /></span>
+                <div><h3>Know your team</h3><p>Keep employee profiles and departments organized, so the right details are easy to find.</p></div>
+                <ArrowRight aria-hidden="true" />
+              </article>
+              <article className="intro-feature">
+                <span className="intro-feature-icon"><Clock3 aria-hidden="true" /></span>
+                <div><h3>Stay on top of the day</h3><p>See attendance at a glance and keep daily records in view for your organization.</p></div>
+                <ArrowRight aria-hidden="true" />
+              </article>
+              <article className="intro-feature">
+                <span className="intro-feature-icon"><FileCheck2 aria-hidden="true" /></span>
+                <div><h3>Move requests forward</h3><p>Follow leave requests through the approval steps, with each person clear on what needs attention.</p></div>
+                <ArrowRight aria-hidden="true" />
+              </article>
+              <article className="intro-feature">
+                <span className="intro-feature-icon"><CircleDollarSign aria-hidden="true" /></span>
+                <div><h3>Keep payroll in view</h3><p>Prepare pay runs, review payslips, and understand the status before payroll is complete.</p></div>
+                <ArrowRight aria-hidden="true" />
+              </article>
+            </div>
+          </section>
+
+          <section className="intro-detail-section intro-roles-section" aria-labelledby="intro-roles-title">
+            <div className="intro-section-heading">
+              <p className="entry-eyebrow"><span /> A better handoff</p>
+              <h2 id="intro-roles-title">Everyone sees the work that belongs to them.</h2>
+            </div>
+            <div className="intro-role-list">
+              <article><span className="intro-role-mark"><ShieldCheck aria-hidden="true" /></span><div><h3>For HR</h3><p>Manage people, departments, attendance, leave, and payroll across your organization.</p></div><span className="intro-role-tag">Organization</span></article>
+              <article><span className="intro-role-mark intro-role-manager"><BadgeCheck aria-hidden="true" /></span><div><h3>For managers</h3><p>Stay close to your team and handle the approvals assigned to you.</p></div><span className="intro-role-tag">Team</span></article>
+              <article><span className="intro-role-mark intro-role-employee"><UsersRound aria-hidden="true" /></span><div><h3>For employees</h3><p>Keep personal attendance, leave requests, and payslips within reach.</p></div><span className="intro-role-tag">Personal</span></article>
+            </div>
+          </section>
+
           <p className="entry-footer">PayPilot <span>·</span> People operations, clearly connected</p>
         </div>
       </section>
@@ -143,7 +189,7 @@ export const LoginPage: React.FC = () => {
           <div className="auth-heading">
             <p className="auth-overline">Your workspace starts here</p>
             <h2 id="auth-title">{mode === 'sign-in' ? 'Welcome back' : 'Create your workspace'}</h2>
-            <p>{mode === 'sign-in' ? 'Sign in securely to continue to PayPilot.' : 'Create your PayPilot account, then set up your organization.'}</p>
+            <p>{mode === 'sign-in' ? 'Sign in to continue to PayPilot.' : 'Create your PayPilot account, then set up your organization.'}</p>
           </div>
 
           <div className="entry-tabs" role="group" aria-label="Choose an account action">
@@ -177,15 +223,10 @@ export const LoginPage: React.FC = () => {
             onClick={() => void handleContinue()}
             disabled={loading}
           >
-            {loading ? 'Connecting securely…' : mode === 'sign-in' ? 'Continue with PayPilot' : 'Create your account'}
+            {loading ? 'Connecting…' : mode === 'sign-in' ? 'Continue to PayPilot' : 'Create your account'}
           </Button>
 
-          <div className="entry-divider"><span>Protected access</span></div>
-          <div className="entry-security">
-            <span className="security-icon"><Fingerprint aria-hidden="true" /></span>
-            <p><strong>Identity stays protected</strong><br />Sign-in and registration are handled securely by Keycloak.</p>
-          </div>
-          <p className="entry-legal">By continuing, you’ll be redirected to PayPilot’s secure identity provider.</p>
+          <div className="entry-divider"><span>Welcome to PayPilot</span></div>
         </div>
       </section>
     </main>
