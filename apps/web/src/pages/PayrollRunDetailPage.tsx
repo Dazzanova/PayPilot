@@ -11,6 +11,7 @@ import {
   Loader2,
   Send,
   ShieldAlert,
+  Scale,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -35,7 +36,8 @@ import {
 } from '../lib/payroll';
 import { useAuth } from '../contexts/AuthContext';
 import { formatDate, formatMoney } from '../lib/utils';
-import type { PayrollRunDto, PayrollStatus, PayslipDto } from '../types';
+import { CalculationBreakdown } from '../components/payroll/CalculationBreakdown';
+import type { PayrollRunDto, PayrollStatus } from '../types';
 
 const STATUS_LABELS: Record<PayrollStatus, string> = {
   DRAFT: 'Draft',
@@ -161,40 +163,6 @@ export const PayrollRunDetailPage: React.FC = () => {
     );
   }
 
-  const renderLines = (payslip: PayslipDto) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50/60">
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
-          Earnings
-        </p>
-        {payslip.lines
-          .filter((line) => line.kind === 'EARNING')
-          .map((line) => (
-            <div key={line.id} className="flex justify-between text-xs py-1">
-              <span className="text-slate-600">{line.label}</span>
-              <span className="font-medium text-slate-900">
-                {formatMoney(Number(line.amount), payslip.currency)}
-              </span>
-            </div>
-          ))}
-      </div>
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
-          Deductions
-        </p>
-        {payslip.lines
-          .filter((line) => line.kind === 'DEDUCTION')
-          .map((line) => (
-            <div key={line.id} className="flex justify-between text-xs py-1">
-              <span className="text-slate-600">{line.label}</span>
-              <span className="font-medium text-slate-900">
-                {formatMoney(Number(line.amount), payslip.currency)}
-              </span>
-            </div>
-          ))}
-      </div>
-    </div>
-  );
 
   return (
     <div className="space-y-6">
@@ -220,6 +188,11 @@ export const PayrollRunDetailPage: React.FC = () => {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {isHr && ['CALCULATED', 'APPROVED', 'PAID'].includes(run.status) && (
+            <Link to={`/payroll/reconciliation?runId=${run.id}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <Scale className="h-4 w-4" />Reconcile
+            </Link>
+          )}
           {(run.status === 'DRAFT' || run.status === 'CALCULATED') && isHr && (
             <Button
               variant="outline"
@@ -366,7 +339,7 @@ export const PayrollRunDetailPage: React.FC = () => {
                       {expanded === payslip.id && (
                         <TableRow>
                           <TableCell colSpan={8} className="p-0">
-                            {renderLines(payslip)}
+                            <CalculationBreakdown payslip={payslip} />
                           </TableCell>
                         </TableRow>
                       )}

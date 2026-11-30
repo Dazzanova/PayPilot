@@ -4,6 +4,8 @@ import type {
   PayrollProfessionalTaxDto,
   PayrollRunDto,
   PayrollRunsResult,
+  PayrollReconciliation,
+  PayrollReconciliationItemsResult,
   PayrollStatutorySettingsDto,
   PayrollStatus,
   PayrollTaxSlabsDto,
@@ -70,6 +72,30 @@ export function listMyPayslips(): Promise<{ payslips: PayslipDto[] }> {
 
 export function getPayslip(id: string): Promise<{ payslip: PayslipDto }> {
   return api.get<{ payslip: PayslipDto }>(`/payslips/${id}`);
+}
+
+export function createPayrollReconciliation(input: { payrollRunId: string; importBatchId: string }) {
+  return api.post<{ reconciliation: PayrollReconciliation }>('/payroll-reconciliations', input);
+}
+
+export function listPayrollReconciliations(params: { page?: number; pageSize?: number }) {
+  return api.get<{ reconciliations: PayrollReconciliation[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } }>(`/payroll-reconciliations${query(params)}`);
+}
+
+export function getPayrollReconciliation(id: string) {
+  return api.get<{ reconciliation: PayrollReconciliation }>(`/payroll-reconciliations/${id}`);
+}
+
+export function listPayrollReconciliationItems(id: string, params: { page?: number; pageSize?: number; status?: string }) {
+  return api.get<PayrollReconciliationItemsResult>(`/payroll-reconciliations/${id}/items${query(params)}`);
+}
+
+export function reviewPayrollReconciliationItem(id: string, itemId: string, input: { status: 'RESOLVED' | 'ACCEPTED_EXCEPTION'; note: string }) {
+  return api.patch<{ item: PayrollReconciliationItemsResult['items'][number] }>(`/payroll-reconciliations/${id}/items/${itemId}/review`, input);
+}
+
+export function downloadPayrollReconciliation(id: string) {
+  return api.download(`/payroll-reconciliations/${id}/export`);
 }
 
 export function listDeductionRules(): Promise<{ rules: DeductionRuleDto[] }> {
