@@ -247,7 +247,7 @@ export const PayrollReconciliationPage: React.FC = () => {
 
       <Card>
         <CardHeader><CardTitle>Start a comparison</CardTitle></CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-start">
           <label className="block text-sm font-medium text-slate-700">
             Calculated payroll run
             <select value={runId} onChange={(event) => setRunId(event.target.value)} className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20">
@@ -264,7 +264,7 @@ export const PayrollReconciliationPage: React.FC = () => {
             </select>
             {runId && compatibleBatches.length === 0 && <span className="mt-1 block text-xs text-amber-700">No completed import matches this period and {currency} currency.</span>}
           </label>
-          <Button icon={starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scale className="h-4 w-4" />} disabled={!runId || !batchId || starting} onClick={() => void create()}>{starting ? 'Reconciling…' : 'Start reconciliation'}</Button>
+          <Button className="md:mt-[26px]" icon={starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scale className="h-4 w-4" />} disabled={!runId || !batchId || starting} onClick={() => void create()}>{starting ? 'Reconciling…' : 'Start reconciliation'}</Button>
         </CardContent>
       </Card>
 
