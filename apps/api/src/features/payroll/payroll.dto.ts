@@ -10,7 +10,16 @@ export type PayslipWithRelations = Prisma.PayslipGetPayload<{
         department: { select: { name: true } };
       };
     };
-    payrollRun: { select: { periodStart: true; periodEnd: true; payDate: true } };
+    payrollRun: {
+      select: {
+        periodStart: true;
+        periodEnd: true;
+        payDate: true;
+        calculatedAt: true;
+        calculationId: true;
+        calculationEvidence: true;
+      };
+    };
     lineItems: true;
   };
 }>;
@@ -27,7 +36,16 @@ export type PayrollRunWithPayslips = Prisma.PayrollRunGetPayload<{
             department: { select: { name: true } };
           };
         };
-        payrollRun: { select: { periodStart: true; periodEnd: true; payDate: true } };
+        payrollRun: {
+          select: {
+            periodStart: true;
+            periodEnd: true;
+            payDate: true;
+            calculatedAt: true;
+            calculationId: true;
+            calculationEvidence: true;
+          };
+        };
         lineItems: true;
       };
     };
@@ -47,7 +65,16 @@ export const PAYSLIP_INCLUDE = {
       department: { select: { name: true } },
     },
   },
-  payrollRun: { select: { periodStart: true, periodEnd: true, payDate: true } },
+  payrollRun: {
+    select: {
+      periodStart: true,
+      periodEnd: true,
+      payDate: true,
+      calculatedAt: true,
+      calculationId: true,
+      calculationEvidence: true,
+    },
+  },
   lineItems: { orderBy: { sortOrder: 'asc' as const } },
 } as const;
 
@@ -65,6 +92,7 @@ export interface PayslipLineItemDto {
   amount: string;
   ruleId: string | null;
   sortOrder: number;
+  calculationEvidence: Prisma.JsonValue | null;
 }
 
 export interface PayslipDto {
@@ -87,6 +115,13 @@ export interface PayslipDto {
   currency: string;
   status: 'DRAFT' | 'ISSUED' | 'PAID';
   lines: PayslipLineItemDto[];
+  calculationEvidence: {
+    calculationId: string | null;
+    calculatedAt: string | null;
+    engineVersion: string | null;
+    configuration: Prisma.JsonValue | null;
+    employeeInputs: Prisma.JsonValue | null;
+  } | null;
 }
 
 export interface PayrollRunSummaryDto {
@@ -108,6 +143,8 @@ export interface PayrollRunSummaryDto {
 }
 
 export interface PayrollRunDto extends PayrollRunSummaryDto {
+  calculationId: string | null;
+  calculationEvidence: Prisma.JsonValue | null;
   payslips: PayslipDto[];
 }
 
@@ -124,6 +161,54 @@ export interface DeductionRuleDto {
 
 function dateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+function jsonObject(value: Prisma.JsonValue | null): Prisma.JsonObject | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Prisma.JsonObject
+    : null;
+}
+
+function getEngineVersion(evidence: Prisma.JsonValue | null): string | null {
+  const object = jsonObject(evidence);
+  const version = object?.engineVersion;
+  return typeof version === 'string' ? version : null;
+}
+
+function payslipConfiguration(row: PayslipWithRelations): Prisma.JsonValue | null {
+  const source = jsonObject(row.payrollRun.calculationEvidence);
+  if (!source) return null;
+  const appliedRuleIds = new Set(row.lineItems.map((line) => line.ruleId).filter((id): id is string => Boolean(id)));
+  const customRules = Array.isArray(source.customRules)
+    ? source.customRules.filter((rule) => {
+        const object = jsonObject(rule);
+        return typeof object?.id === 'string' && appliedRuleIds.has(object.id);
+      })
+    : [];
+  const employeeInputs = jsonObject(row.calculationEvidence);
+  const state = typeof employeeInputs?.state === 'string' ? employeeInputs.state : null;
+  const statutorySource = jsonObject(source.statutory ?? null);
+  const statutoryConfig = jsonObject(statutorySource?.configuration ?? null);
+  const allPtSlabs = jsonObject(statutoryConfig?.ptSlabsByState ?? null);
+  const allPtEffectiveDates = jsonObject(statutorySource?.professionalTaxEffectiveFromByState ?? null);
+  const statutory = statutorySource
+    ? {
+        ...statutorySource,
+        professionalTaxEffectiveFromByState:
+          state && allPtEffectiveDates?.[state] !== undefined
+            ? { [state]: allPtEffectiveDates[state] }
+            : {},
+        configuration: statutoryConfig
+          ? {
+              ...statutoryConfig,
+              ptSlabsByState: state && allPtSlabs?.[state] !== undefined
+                ? { [state]: allPtSlabs[state] }
+                : {},
+            }
+          : null,
+      }
+    : null;
+  return { ...source, customRules, statutory } as Prisma.JsonObject;
 }
 
 export function toPayslipDto(row: PayslipWithRelations): PayslipDto {
@@ -153,7 +238,17 @@ export function toPayslipDto(row: PayslipWithRelations): PayslipDto {
       amount: line.amount.toFixed(2),
       ruleId: line.ruleId,
       sortOrder: line.sortOrder,
+      calculationEvidence: line.calculationEvidence,
     })),
+    calculationEvidence: row.payrollRun.calculationId || row.calculationEvidence
+      ? {
+          calculationId: row.payrollRun.calculationId,
+          calculatedAt: row.payrollRun.calculatedAt?.toISOString() ?? null,
+          engineVersion: getEngineVersion(row.payrollRun.calculationEvidence),
+          configuration: payslipConfiguration(row),
+          employeeInputs: row.calculationEvidence,
+        }
+      : null,
   };
 }
 
@@ -194,6 +289,8 @@ export function toRunDto(row: PayrollRunWithPayslips): PayrollRunDto {
     paidAt: row.paidAt?.toISOString() ?? null,
     voidedAt: row.voidedAt?.toISOString() ?? null,
     voidReason: row.voidReason,
+    calculationId: row.calculationId,
+    calculationEvidence: row.calculationEvidence,
     payslips: row.payslips.map(toPayslipDto),
   };
 }

@@ -7,8 +7,9 @@ import {
   Prisma,
   UserRole,
 } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import { HttpError } from '../../lib/httpError';
-import { PayrollCalculationError, calculatePayroll, type CalcEmployee } from './payroll.calc';
+import { PayrollCalculationError, calculatePayroll, workingDaysIn, type CalcEmployee } from './payroll.calc';
 import type { StatutoryConfig } from './payroll.statutory';
 import {
   ensurePayrollTaxConfig,
@@ -357,6 +358,7 @@ export async function calculatePayrollRun(
   });
 
   let statutory: StatutoryConfig | null = null;
+  let effectiveTaxConfig: Awaited<ReturnType<typeof getEffectiveTaxConfig>> = null;
   if (organization.currency === 'INR') {
     await ensurePayrollTaxConfig(tx, organizationId);
     const effective = await getEffectiveTaxConfig(
@@ -371,6 +373,7 @@ export async function calculatePayrollRun(
         'No statutory configuration is effective for the payroll pay date'
       );
     }
+    effectiveTaxConfig = effective;
     statutory = resolveStatutoryConfig(effective);
   }
 
@@ -475,6 +478,39 @@ export async function calculatePayrollRun(
     throw error;
   }
 
+  const calculatedAt = new Date();
+  const calculationId = randomUUID();
+  const calculationEvidence = {
+    engineVersion: 'paypilot-payroll-v1',
+    calculatedAt: calculatedAt.toISOString(),
+    periodStart: dateOnly(run.periodStart),
+    periodEnd: dateOnly(run.periodEnd),
+    payDate: dateOnly(run.payDate),
+    currency: organization.currency,
+    workingDays: String(workingDaysIn(dateOnly(run.periodStart), dateOnly(run.periodEnd), holidays.map((holiday) => dateOnly(holiday.date)))),
+    holidays: holidays.map((holiday) => dateOnly(holiday.date)).sort(),
+    customRules: rules.map((rule) => ({
+      id: rule.id,
+      name: rule.name,
+      type: rule.type,
+      value: rule.value.toFixed(2),
+      taxable: rule.taxable,
+    })),
+    statutory: effectiveTaxConfig
+      ? {
+          settingEffectiveFrom: dateOnly(effectiveTaxConfig.setting.effectiveFrom),
+          taxSlabSetEffectiveFrom: dateOnly(effectiveTaxConfig.taxSlabSetEffectiveFrom),
+          professionalTaxEffectiveFromByState: Object.fromEntries(
+            [...effectiveTaxConfig.ptEffectiveFromByState].map(([state, date]) => [
+              state,
+              dateOnly(date),
+            ])
+          ),
+          configuration: statutory,
+        }
+      : null,
+  } as unknown as Prisma.InputJsonObject;
+
   await tx.payslip.deleteMany({ where: { organizationId, payrollRunId: runId } });
 
   for (const payslip of result.payslips) {
@@ -493,6 +529,7 @@ export async function calculatePayrollRun(
         netPay: centsToDecimal(payslip.netCents),
         currency: organization.currency,
         status: PayslipStatus.DRAFT,
+        calculationEvidence: payslip.sourceInputs as unknown as Prisma.InputJsonObject,
         lineItems: {
           create: payslip.lines.map((line) => ({
             organizationId,
@@ -501,22 +538,28 @@ export async function calculatePayrollRun(
             amount: centsToDecimal(line.amountCents),
             ruleId: line.ruleId,
             sortOrder: line.sortOrder,
+            calculationEvidence: line.calculationEvidence as unknown as Prisma.InputJsonObject,
           })),
         },
       },
     });
   }
 
-  const updated = await tx.payrollRun.update({
+  await tx.payrollRun.update({
     where: { id: runId },
     data: {
       status: PayrollStatus.CALCULATED,
       totalGross: centsToDecimal(result.totalGrossCents),
       totalDeductions: centsToDecimal(result.totalDeductionsCents),
       totalNet: centsToDecimal(result.totalNetCents),
-      calculatedAt: new Date(),
+      calculatedAt,
+      calculationId,
+      calculationEvidence,
       processedById: userId,
     },
+  });
+  const updated = await tx.payrollRun.findUniqueOrThrow({
+    where: { id: runId },
     include: RUN_INCLUDE,
   });
 

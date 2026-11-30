@@ -107,6 +107,21 @@ enum PayslipLineKind {
   DEDUCTION
 }
 
+enum PayrollReconciliationItemStatus {
+  MATCHED
+  MISMATCH
+  MISSING_IMPORT
+  MISSING_CALCULATION
+  NOT_COMPARABLE
+}
+
+enum PayrollReconciliationReviewStatus {
+  NOT_REQUIRED
+  OPEN
+  RESOLVED
+  ACCEPTED_EXCEPTION
+}
+
 enum PayrollImportStatus {
   PROCESSING
   COMPLETED
@@ -152,6 +167,8 @@ model Organization {
   payrollTaxSlabs                PayrollTaxSlab[]
   payrollProfessionalTaxSlabSets PayrollProfessionalTaxSlabSet[]
   payrollProfessionalTaxSlabs    PayrollProfessionalTaxSlab[]
+  payrollReconciliations          PayrollReconciliation[]
+  payrollReconciliationItems      PayrollReconciliationItem[]
   officeLocations                OfficeLocation[]
   leaveApprovalSteps             LeaveApprovalStep[]
   holidays                       Holiday[]
@@ -179,8 +196,11 @@ model User {
   leaveApprovalSteps   LeaveApprovalStep[]  @relation("LeaveApprovalApprover")
   auditLogs            AuditLog[]           @relation("ActorAuditLogs")
   payrollImportBatches PayrollImportBatch[] @relation("CreatedPayrollImports")
+  payrollReconciliationsCreated PayrollReconciliation[] @relation("CreatedPayrollReconciliations")
+  payrollReconciliationReviews  PayrollReconciliationItem[] @relation("ReviewedPayrollReconciliationItems")
 
   @@unique([identityIssuer, identitySubject])
+  @@unique([organizationId, id], map: "users_organization_id_id_key")
   @@index([organizationId])
   @@map("users")
 }
@@ -234,10 +254,12 @@ model Employee {
   leaveRequests        LeaveRequest[]
   payslips             Payslip[]
   payrollImportRecords ImportedPayrollRecord[]
+  reconciliationItems  PayrollReconciliationItem[]
   officeLocation       OfficeLocation?         @relation(fields: [officeLocationId], references: [id], onDelete: SetNull)
   manager              Employee?               @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
   directReports        Employee[]              @relation("EmployeeManager")
 
+  @@unique([organizationId, id], map: "employees_organization_id_id_key")
   @@unique([organizationId, employeeNumber])
   @@unique([organizationId, email])
   @@index([organizationId])
@@ -391,11 +413,15 @@ model PayrollRun {
   paidAt          DateTime?     @map("paid_at")
   voidedAt        DateTime?     @map("voided_at")
   voidReason      String?       @map("void_reason")
+  calculationId   String?       @map("calculation_id") @db.Uuid
+  calculationEvidence Json?     @map("calculation_evidence")
 
   // Relationships
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  payslips     Payslip[]
+  organization     Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payslips         Payslip[]
+  reconciliations  PayrollReconciliation[]
 
+  @@unique([organizationId, id], map: "payroll_runs_organization_id_id_key")
   @@unique([organizationId, periodStart, periodEnd])
   @@index([organizationId, status])
   @@map("payroll_runs")
@@ -419,13 +445,15 @@ model Payslip {
   paidDays        Decimal           @default(0) @map("paid_days") @db.Decimal(5, 2)
   unpaidDays      Decimal           @default(0) @map("unpaid_days") @db.Decimal(5, 2)
   absentDays      Decimal           @default(0) @map("absent_days") @db.Decimal(5, 2)
+  calculationEvidence Json?         @map("calculation_evidence")
   lineItems       PayslipLineItem[]
 
   // Relationships
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  payrollRun   PayrollRun   @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
-  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payrollRun   PayrollRun                @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employee     Employee                  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
 
+  @@unique([organizationId, id], map: "payslips_organization_id_id_key")
   @@unique([payrollRunId, employeeId])
   @@index([organizationId])
   @@index([employeeId])
@@ -550,9 +578,10 @@ model PayslipLineItem {
   sortOrder      Int             @map("sort_order")
   createdAt      DateTime        @default(now()) @map("created_at")
 
-  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  payslip      Payslip               @relation(fields: [payslipId], references: [id], onDelete: Cascade)
-  rule         PayrollDeductionRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  calculationEvidence Json?            @map("calculation_evidence")
+  organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payslip             Payslip               @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  rule                PayrollDeductionRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, payslipId])
   @@map("payslip_line_items")
@@ -602,10 +631,12 @@ model PayrollImportBatch {
   completedAt      DateTime?           @map("completed_at")
 
   organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User?                   @relation("CreatedPayrollImports", fields: [createdById], references: [id], onDelete: SetNull)
-  records      ImportedPayrollRecord[]
-  findings     ValidationFinding[]
+  createdBy     User?                   @relation("CreatedPayrollImports", fields: [createdById], references: [id], onDelete: SetNull)
+  records       ImportedPayrollRecord[]
+  findings      ValidationFinding[]
+  reconciliations PayrollReconciliation[]
 
+  @@unique([organizationId, id], map: "payroll_import_batches_organization_id_id_key")
   @@index([organizationId, createdAt])
   @@index([organizationId, status])
   @@index([organizationId, fileHash])
@@ -631,8 +662,10 @@ model ImportedPayrollRecord {
   organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   batch        PayrollImportBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
   employee     Employee?           @relation(fields: [employeeId], references: [id], onDelete: SetNull)
-  findings     ValidationFinding[]
+  findings               ValidationFinding[]
+  reconciliationItems    PayrollReconciliationItem[]
 
+  @@unique([organizationId, id], map: "imported_payroll_records_organization_id_id_key")
   @@index([organizationId, batchId])
   @@index([employeeId])
   @@map("imported_payroll_records")
@@ -659,4 +692,88 @@ model ValidationFinding {
   @@index([organizationId, batchId, severity])
   @@index([batchId, rowNumber])
   @@map("validation_findings")
+}
+
+model PayrollReconciliation {
+  id                      String   @id @default(uuid())
+  organizationId          String   @map("organization_id")
+  payrollRunId            String   @map("payroll_run_id")
+  importBatchId           String   @map("import_batch_id")
+  payrollCalculationKey   String   @map("payroll_calculation_key") @db.VarChar(80)
+  calculationId           String?  @map("calculation_id") @db.Uuid
+  calculatedAt            DateTime @map("calculated_at")
+  calculationVersion      String   @map("calculation_version")
+  algorithmVersion        String   @map("algorithm_version")
+  periodStart             DateTime @map("period_start") @db.Date
+  periodEnd               DateTime @map("period_end") @db.Date
+  currency                String
+  totalEmployeesCompared  Int      @default(0) @map("total_employees_compared")
+  exactMatchCount         Int      @default(0) @map("exact_match_count")
+  mismatchCount           Int      @default(0) @map("mismatch_count")
+  missingImportCount      Int      @default(0) @map("missing_import_count")
+  missingCalculationCount Int      @default(0) @map("missing_calculation_count")
+  notComparableCount      Int      @default(0) @map("not_comparable_count")
+  grossVariance           Decimal  @default(0) @map("gross_variance") @db.Decimal(14, 2)
+  deductionsVariance      Decimal  @default(0) @map("deductions_variance") @db.Decimal(14, 2)
+  netVariance             Decimal  @default(0) @map("net_variance") @db.Decimal(14, 2)
+  createdByOrganizationId String?  @map("created_by_organization_id")
+  createdById             String?  @map("created_by_id")
+  createdAt               DateTime @default(now()) @map("created_at")
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payrollRun   PayrollRun          @relation(fields: [organizationId, payrollRunId], references: [organizationId, id], onDelete: Restrict)
+  importBatch  PayrollImportBatch  @relation(fields: [organizationId, importBatchId], references: [organizationId, id], onDelete: Restrict)
+  createdBy    User?               @relation("CreatedPayrollReconciliations", fields: [createdByOrganizationId, createdById], references: [organizationId, id], onDelete: SetNull)
+  items        PayrollReconciliationItem[]
+
+  @@unique([organizationId, id], map: "payroll_reconciliations_organization_id_id_key")
+  @@unique([organizationId, payrollRunId, importBatchId, payrollCalculationKey], map: "payroll_reconciliations_idempotency_key")
+  @@index([organizationId, createdAt])
+  @@index([organizationId, payrollRunId, importBatchId])
+  @@map("payroll_reconciliations")
+}
+
+model PayrollReconciliationItem {
+  id                          String                              @id @default(uuid())
+  organizationId              String                              @map("organization_id")
+  reconciliationId            String                              @map("reconciliation_id")
+  employeeOrganizationId      String?                             @map("employee_organization_id")
+  employeeId                  String?                             @map("employee_id")
+  employeeNumber              String?                             @map("employee_number")
+  employeeName                String?                             @map("employee_name")
+  importedRecordOrganizationId String?                            @map("imported_record_organization_id")
+  importedRecordId            String?                             @map("imported_record_id")
+  payslipId                   String?                             @map("payslip_id")
+  rowNumber                   Int?                                @map("row_number")
+  status                      PayrollReconciliationItemStatus
+  reasonCode                  String?                             @map("reason_code")
+  findings                    String[]                            @default([])
+  calculatedGross             Decimal?                            @map("calculated_gross") @db.Decimal(14, 2)
+  importedGross               Decimal?                            @map("imported_gross") @db.Decimal(14, 2)
+  grossVariance               Decimal?                            @map("gross_variance") @db.Decimal(14, 2)
+  calculatedDeductions        Decimal?                            @map("calculated_deductions") @db.Decimal(14, 2)
+  importedDeductions           Decimal?                            @map("imported_deductions") @db.Decimal(14, 2)
+  deductionsVariance          Decimal?                            @map("deductions_variance") @db.Decimal(14, 2)
+  calculatedNet               Decimal?                            @map("calculated_net") @db.Decimal(14, 2)
+  importedNet                  Decimal?                            @map("imported_net") @db.Decimal(14, 2)
+  netVariance                 Decimal?                            @map("net_variance") @db.Decimal(14, 2)
+  calculationEvidence        Json?                               @map("calculation_evidence")
+  reviewStatus                PayrollReconciliationReviewStatus   @default(OPEN) @map("review_status")
+  reviewNote                  String?                             @map("review_note") @db.VarChar(1000)
+  reviewedByOrganizationId    String?                             @map("reviewed_by_organization_id")
+  reviewedById                String?                             @map("reviewed_by_id")
+  reviewedAt                  DateTime?                           @map("reviewed_at")
+  createdAt                   DateTime                            @default(now()) @map("created_at")
+
+  organization        Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reconciliation      PayrollReconciliation    @relation(fields: [organizationId, reconciliationId], references: [organizationId, id], onDelete: Cascade)
+  employee            Employee?                @relation(fields: [employeeOrganizationId, employeeId], references: [organizationId, id], onDelete: SetNull)
+  importedRecord      ImportedPayrollRecord?   @relation(fields: [importedRecordOrganizationId, importedRecordId], references: [organizationId, id], onDelete: Restrict)
+  reviewedBy          User?                    @relation("ReviewedPayrollReconciliationItems", fields: [reviewedByOrganizationId, reviewedById], references: [organizationId, id], onDelete: SetNull)
+
+  @@unique([organizationId, reconciliationId, importedRecordId], map: "payroll_recon_item_import_unique")
+  @@unique([organizationId, reconciliationId, payslipId], map: "payroll_recon_item_payslip_unique")
+  @@index([organizationId, reconciliationId, status])
+  @@index([organizationId, employeeId])
+  @@map("payroll_reconciliation_items")
 }

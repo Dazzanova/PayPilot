@@ -22,10 +22,11 @@ const payslip: PayslipDto = {
   netPay: '3972.73',
   currency: 'USD',
   status: 'DRAFT',
+  calculationEvidence: null,
   lines: [
-    { id: 'line-1', kind: 'EARNING', label: 'Base salary (prorated)', amount: '4772.73', ruleId: null, sortOrder: 0 },
-    { id: 'line-2', kind: 'DEDUCTION', label: 'Income tax', amount: '477.27', ruleId: 'rule-1', sortOrder: 1 },
-    { id: 'line-3', kind: 'DEDUCTION', label: 'Pension', amount: '322.73', ruleId: 'rule-2', sortOrder: 2 },
+    { id: 'line-1', kind: 'EARNING', label: 'Base salary (prorated)', amount: '4772.73', ruleId: null, sortOrder: 0, calculationEvidence: null },
+    { id: 'line-2', kind: 'DEDUCTION', label: 'Income tax', amount: '477.27', ruleId: 'rule-1', sortOrder: 1, calculationEvidence: null },
+    { id: 'line-3', kind: 'DEDUCTION', label: 'Pension', amount: '322.73', ruleId: 'rule-2', sortOrder: 2, calculationEvidence: null },
   ],
 };
 

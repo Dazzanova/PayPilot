@@ -19,6 +19,7 @@ import {
   createPayrollRunsRouter,
   createPayslipsRouter,
 } from './payroll.routes';
+import { createPayrollReconciliationsRouter } from './payroll.reconciliation.routes';
 import {
   createPayrollProfessionalTaxRouter,
   createPayrollStatutorySettingsRouter,
@@ -308,6 +309,7 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/payroll-runs', createPayrollRunsRouter(fakeAuth));
+  app.use('/api/payroll-reconciliations', createPayrollReconciliationsRouter(fakeAuth));
   app.use('/api/payslips', createPayslipsRouter(fakeAuth));
   app.use('/api/payroll-deduction-rules', createDeductionRulesRouter(fakeAuth));
   app.use('/api/payroll-tax-slabs', createPayrollTaxSlabsRouter(fakeAuth));

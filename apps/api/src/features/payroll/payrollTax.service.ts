@@ -145,7 +145,9 @@ export async function ensurePayrollTaxConfig(
 export interface EffectiveTaxConfig {
   setting: Prisma.PayrollStatutorySettingGetPayload<object>;
   taxSlabs: Prisma.PayrollTaxSlabGetPayload<object>[];
+  taxSlabSetEffectiveFrom: Date;
   ptByState: Map<string, StatutoryPtSlab[]>;
+  ptEffectiveFromByState: Map<string, Date>;
 }
 
 function toStatutoryTaxSlab(
@@ -188,24 +190,29 @@ export async function getEffectiveTaxConfig(
     orderBy: [{ state: 'asc' }, { effectiveFrom: 'desc' }],
   });
 
-  const latestSetByState = new Map<string, string>();
+  const latestSetByState = new Map<string, { id: string; effectiveFrom: Date }>();
   for (const set of ptSets) {
-    if (!latestSetByState.has(set.state)) latestSetByState.set(set.state, set.id);
+    if (!latestSetByState.has(set.state)) {
+      latestSetByState.set(set.state, { id: set.id, effectiveFrom: set.effectiveFrom });
+    }
   }
 
   const ptSlabs = latestSetByState.size
     ? await tx.payrollProfessionalTaxSlab.findMany({
-        where: { organizationId, setId: { in: [...latestSetByState.values()] } },
+        where: {
+          organizationId,
+          setId: { in: [...latestSetByState.values()].map((set) => set.id) },
+        },
         orderBy: { lowerCents: 'asc' },
       })
     : [];
 
   const ptByState = new Map<string, StatutoryPtSlab[]>();
-  for (const [state, setId] of latestSetByState) {
+  for (const [state, set] of latestSetByState) {
     ptByState.set(
       state,
       ptSlabs
-        .filter((slab) => slab.setId === setId)
+        .filter((slab) => slab.setId === set.id)
         .map((slab) => ({
           lowerCents: slab.lowerCents,
           upperCents: slab.upperCents,
@@ -218,7 +225,11 @@ export async function getEffectiveTaxConfig(
   return {
     setting,
     taxSlabs: taxSlabSet.slabs,
+    taxSlabSetEffectiveFrom: taxSlabSet.effectiveFrom,
     ptByState,
+    ptEffectiveFromByState: new Map(
+      [...latestSetByState].map(([state, set]) => [state, set.effectiveFrom])
+    ),
   };
 }
 
