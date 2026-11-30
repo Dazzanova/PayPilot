@@ -71,7 +71,7 @@ export const OnboardingPage: React.FC = () => {
       const token = await getAccessToken();
       if (!token) throw new Error('Your session expired. Sign in again to continue.');
 
-      const response = await fetch(`${API_BASE_URL}/auth/onboarding`, {
+      const response = await fetch(`${API_BASE_URL}/api/auth/onboarding`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
