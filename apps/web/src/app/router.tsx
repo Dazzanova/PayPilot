@@ -18,6 +18,7 @@ const PayrollPage = lazy(() => import('../pages/PayrollPage').then(m => ({ defau
 const PayrollImportsPage = lazy(() => import('../pages/PayrollImportsPage').then(m => ({ default: m.PayrollImportsPage })));
 const PayrollImportDetailPage = lazy(() => import('../pages/PayrollImportDetailPage').then(m => ({ default: m.PayrollImportDetailPage })));
 const PayrollRunDetailPage = lazy(() => import('../pages/PayrollRunDetailPage').then(m => ({ default: m.PayrollRunDetailPage })));
+const PayrollReconciliationPage = lazy(() => import('../pages/PayrollReconciliationPage').then(m => ({ default: m.PayrollReconciliationPage })));
 const MyPayslipsPage = lazy(() => import('../pages/MyPayslipsPage').then(m => ({ default: m.MyPayslipsPage })));
 const PayrollSettingsPage = lazy(() => import('../pages/PayrollSettingsPage').then(m => ({ default: m.PayrollSettingsPage })));
 const DepartmentsPage = lazy(() => import('../pages/DepartmentsPage').then(m => ({ default: m.DepartmentsPage })));
@@ -99,6 +100,14 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<LoadingFallback />}>
             <ProtectedRoute allowedRoles={HR_ROLES}><PayrollImportDetailPage /></ProtectedRoute>
+          </Suspense>
+        ),
+      },
+      {
+        path: 'payroll/reconciliation',
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <ProtectedRoute allowedRoles={HR_ROLES}><PayrollReconciliationPage /></ProtectedRoute>
           </Suspense>
         ),
       },

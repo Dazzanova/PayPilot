@@ -1,5 +1,6 @@
 import { AttendanceStatus, LeaveType } from '@prisma/client';
 import { roundHalfUp } from './payroll.money';
+import type { CalculationEvidence } from './payroll.evidence';
 import {
   calculateStatutoryDeductions,
   type StatutoryConfig,
@@ -61,12 +62,14 @@ export interface CalcInput {
   holidays?: string[];
 }
 
+
 export interface CalcLine {
   kind: 'EARNING' | 'DEDUCTION';
   label: string;
   amountCents: number;
   ruleId: string | null;
   sortOrder: number;
+  calculationEvidence: CalculationEvidence;
 }
 
 export interface CalcPayslip {
@@ -79,6 +82,17 @@ export interface CalcPayslip {
   grossCents: number;
   totalDeductionsCents: number;
   netCents: number;
+  sourceInputs: {
+    baseSalaryCents: string;
+    joinedAt: string;
+    state: string | null;
+    pfApplicable: boolean;
+    esiApplicable: boolean;
+    attendance: CalcEmployee['attendance'];
+    approvedLeave: CalcEmployee['approvedLeave'];
+    eligibleWorkingDays: number;
+    fullPeriodWorkingDays: number;
+  };
   lines: CalcLine[];
 }
 
@@ -193,6 +207,17 @@ export function calculatePayroll(input: CalcInput): CalcResult {
         amountCents: grossCents,
         ruleId: null,
         sortOrder: 0,
+        calculationEvidence: {
+          method: 'PRORATED_BASE_SALARY',
+          explanation: 'Base salary prorated by paid working days over the full payroll period; rounded half-up to cents.',
+          inputs: {
+            baseSalaryCents: String(employee.baseSalaryCents),
+            paidDays: String(paidDays),
+            eligibleWorkingDays: String(eligibleWorkingDays),
+            fullPeriodWorkingDays: String(fullWorkingDays),
+            rounding: 'HALF_UP',
+          },
+        },
       },
     ];
 
@@ -221,6 +246,7 @@ export function calculatePayroll(input: CalcInput): CalcResult {
           amountCents: line.amountCents,
           ruleId: null,
           sortOrder: line.sortOrder,
+          calculationEvidence: line.calculationEvidence,
         });
       }
     }
@@ -239,6 +265,22 @@ export function calculatePayroll(input: CalcInput): CalcResult {
           amountCents,
           ruleId: rule.id,
           sortOrder: customOffset + index,
+          calculationEvidence: {
+            method: rule.type === 'RATE' ? 'CUSTOM_RATE_ON_GROSS' : 'CUSTOM_FIXED_AMOUNT',
+            explanation:
+              rule.type === 'RATE'
+                ? 'Organization-defined percentage deduction applied to gross pay and rounded half-up to cents.'
+                : 'Organization-defined fixed deduction amount.',
+            inputs: {
+              ruleId: rule.id,
+              ruleType: rule.type,
+              valueCents: String(rule.valueCents),
+              rateBasisPoints: rule.type === 'RATE' ? String(rule.valueCents) : null,
+              grossBasisCents: rule.type === 'RATE' ? String(grossCents) : null,
+              taxableFlagApplied: false,
+              rounding: rule.type === 'RATE' ? 'HALF_UP' : null,
+            },
+          },
         });
       });
     }
@@ -261,6 +303,17 @@ export function calculatePayroll(input: CalcInput): CalcResult {
       grossCents,
       totalDeductionsCents,
       netCents: grossCents - totalDeductionsCents,
+      sourceInputs: {
+        baseSalaryCents: String(employee.baseSalaryCents),
+        joinedAt: employee.joinedAt,
+        state: employee.state,
+        pfApplicable: employee.pfApplicable,
+        esiApplicable: employee.esiApplicable,
+        attendance: employee.attendance.map((record) => ({ ...record })),
+        approvedLeave: employee.approvedLeave.map((leave) => ({ ...leave })),
+        eligibleWorkingDays,
+        fullPeriodWorkingDays: fullWorkingDays,
+      },
       lines,
     });
   }

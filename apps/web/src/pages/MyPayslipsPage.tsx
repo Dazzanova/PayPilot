@@ -21,6 +21,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ApiError } from '../lib/api';
 import { listMyPayslips } from '../lib/payroll';
 import { formatDate, formatMoney } from '../lib/utils';
+import { CalculationBreakdown } from '../components/payroll/CalculationBreakdown';
 import type { PayslipDto } from '../types';
 
 function payslipStatusBadge(status: PayslipDto['status']) {
@@ -159,38 +160,7 @@ export const MyPayslipsPage: React.FC = () => {
                       {expanded === payslip.id && (
                         <TableRow>
                           <TableCell colSpan={7} className="p-0">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50/60">
-                              <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                                  Earnings
-                                </p>
-                                {payslip.lines
-                                  .filter((line) => line.kind === 'EARNING')
-                                  .map((line) => (
-                                    <div key={line.id} className="flex justify-between text-xs py-1">
-                                      <span className="text-slate-600">{line.label}</span>
-                                      <span className="font-medium text-slate-900">
-                                        {formatMoney(Number(line.amount), payslip.currency)}
-                                      </span>
-                                    </div>
-                                  ))}
-                              </div>
-                              <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                                  Deductions
-                                </p>
-                                {payslip.lines
-                                  .filter((line) => line.kind === 'DEDUCTION')
-                                  .map((line) => (
-                                    <div key={line.id} className="flex justify-between text-xs py-1">
-                                      <span className="text-slate-600">{line.label}</span>
-                                      <span className="font-medium text-slate-900">
-                                        {formatMoney(Number(line.amount), payslip.currency)}
-                                      </span>
-                                    </div>
-                                  ))}
-                              </div>
-                            </div>
+                            <CalculationBreakdown payslip={payslip} />
                           </TableCell>
                         </TableRow>
                       )}

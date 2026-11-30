@@ -228,6 +228,9 @@ describe('calculatePayroll', () => {
     ]);
     assert.equal(result.payslips[0].totalDeductionsCents, 500_000);
     assert.equal(result.payslips[0].netCents, 4_500_000);
+    assert.equal(result.payslips[0].lines[1].calculationEvidence.method, 'CUSTOM_RATE_ON_GROSS');
+    assert.equal(result.payslips[0].lines[1].calculationEvidence.inputs.rateBasisPoints, '1000');
+    assert.equal(result.payslips[0].lines[1].calculationEvidence.inputs.grossBasisCents, '5000000');
   });
 
   it('applies a fixed deduction exactly', () => {
@@ -236,6 +239,8 @@ describe('calculatePayroll', () => {
     ]);
     assert.equal(result.payslips[0].totalDeductionsCents, 5000);
     assert.equal(result.payslips[0].netCents, 4_995_000);
+    assert.equal(result.payslips[0].lines[1].calculationEvidence.method, 'CUSTOM_FIXED_AMOUNT');
+    assert.equal(result.payslips[0].lines[1].calculationEvidence.inputs.valueCents, '5000');
   });
 
   it('rounds a rate deduction half-up', () => {
@@ -320,6 +325,14 @@ describe('calculatePayroll', () => {
     assert.equal(payslip.grossCents, 15_000_000);
     assert.equal(payslip.totalDeductionsCents, 1_457_507);
     assert.equal(payslip.netCents, 13_542_493);
+    assert.equal(payslip.lines[1].calculationEvidence.method, 'EMPLOYEE_RATE_WITH_WAGE_CEILING');
+    assert.equal(payslip.lines[1].calculationEvidence.inputs.rateBasisPoints, '1200');
+    const tdsEvidence = payslip.lines.find((line) => line.label === 'Income tax (TDS)')?.calculationEvidence;
+    assert.ok(tdsEvidence);
+    assert.ok(Array.isArray(tdsEvidence.inputs.appliedTaxSlabs));
+    const appliedSlabs = tdsEvidence.inputs.appliedTaxSlabs as Array<Record<string, string | null>>;
+    assert.ok(appliedSlabs.some((slab) => slab.rateBasisPoints === '500'));
+    assert.ok(appliedSlabs.some((slab) => slab.rateBasisPoints === '1000'));
     assert.deepEqual(
       payslip.lines.map((line) => [line.sortOrder, line.label, line.amountCents]),
       [

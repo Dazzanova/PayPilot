@@ -13,6 +13,7 @@ import {
   payrollRunsRouter,
   payslipsRouter,
 } from '../features/payroll/payroll.routes';
+import { payrollReconciliationsRouter } from '../features/payroll/payroll.reconciliation.routes';
 import {
   payrollProfessionalTaxRouter,
   payrollStatutorySettingsRouter,
@@ -31,6 +32,7 @@ apiRouter.use('/attendance', attendanceRouter);
 apiRouter.use('/leave-requests', leaveRouter);
 apiRouter.use('/holidays', holidayRouter);
 apiRouter.use('/payroll-runs', payrollRunsRouter);
+apiRouter.use('/payroll-reconciliations', payrollReconciliationsRouter);
 apiRouter.use('/payslips', payslipsRouter);
 apiRouter.use('/payroll-deduction-rules', payrollDeductionRulesRouter);
 apiRouter.use('/payroll-tax-slabs', payrollTaxSlabsRouter);

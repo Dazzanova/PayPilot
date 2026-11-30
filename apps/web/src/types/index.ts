@@ -99,6 +99,7 @@ export interface PayslipLineItemDto {
   amount: string;
   ruleId: string | null;
   sortOrder: number;
+  calculationEvidence?: unknown | null;
 }
 
 export interface PayslipDto {
@@ -121,6 +122,13 @@ export interface PayslipDto {
   currency: string;
   status: 'DRAFT' | 'ISSUED' | 'PAID';
   lines: PayslipLineItemDto[];
+  calculationEvidence?: {
+    calculationId: string | null;
+    calculatedAt: string | null;
+    engineVersion: string | null;
+    configuration: unknown;
+    employeeInputs: unknown;
+  } | null;
 }
 
 export interface PayrollRunSummaryDto {
@@ -139,6 +147,8 @@ export interface PayrollRunSummaryDto {
   paidAt: string | null;
   voidedAt: string | null;
   voidReason: string | null;
+  calculationId?: string | null;
+  calculationEvidence?: unknown;
 }
 
 export interface PayrollRunDto extends PayrollRunSummaryDto {
@@ -362,6 +372,67 @@ export interface PayrollImportRecord {
   totalDeductions: string | null;
   netPay: string | null;
   isValid: boolean;
+}
+
+export type PayrollReconciliationStatus = 'MATCHED' | 'MISMATCH' | 'MISSING_IMPORT' | 'MISSING_CALCULATION' | 'NOT_COMPARABLE';
+export type PayrollReconciliationReviewStatus = 'NOT_REQUIRED' | 'OPEN' | 'RESOLVED' | 'ACCEPTED_EXCEPTION';
+
+export interface PayrollReconciliationItem {
+  id: string;
+  employeeId: string | null;
+  employeeNumber: string | null;
+  employeeName: string | null;
+  importedRecordId: string | null;
+  payslipId: string | null;
+  rowNumber: number | null;
+  status: PayrollReconciliationStatus;
+  reasonCode: string | null;
+  findings: string[];
+  calculatedGross: string | null;
+  importedGross: string | null;
+  grossVariance: string | null;
+  calculatedDeductions: string | null;
+  importedDeductions: string | null;
+  deductionsVariance: string | null;
+  calculatedNet: string | null;
+  importedNet: string | null;
+  netVariance: string | null;
+  calculationEvidence: unknown;
+  reviewStatus: PayrollReconciliationReviewStatus;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  reviewedBy: { id: string; email: string } | null;
+}
+
+export interface PayrollReconciliation {
+  id: string;
+  payrollRunId: string;
+  importBatchId: string;
+  periodStart: string;
+  periodEnd: string;
+  currency: string;
+  calculationId: string | null;
+  calculatedAt: string;
+  calculationVersion: string;
+  algorithmVersion: string;
+  totalEmployeesCompared: number;
+  exactMatchCount: number;
+  mismatchCount: number;
+  missingImportCount: number;
+  missingCalculationCount: number;
+  notComparableCount: number;
+  grossVariance: string;
+  deductionsVariance: string;
+  netVariance: string;
+  createdAt: string;
+  isOutdated: boolean;
+  items?: PayrollReconciliationItem[];
+  payrollRun?: { calculationId: string | null; calculatedAt: string | null; status: PayrollStatus };
+}
+
+export interface PayrollReconciliationItemsResult {
+  items: PayrollReconciliationItem[];
+  pagination: Pagination;
 }
 
 export interface PayrollImportFinding {

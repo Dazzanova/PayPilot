@@ -98,6 +98,10 @@ describe('calculateStatutoryDeductions — ESI', () => {
   it('deducts 0.75% of gross below the ceiling', () => {
     const result = calculate({ baseSalaryCents: 2_000_000, grossCents: 2_000_000 });
     assert.equal(result.esiCents, 15_000);
+    const evidence = result.lines.find((line) => line.label === 'ESI (employee)')?.calculationEvidence;
+    assert.equal(evidence?.method, 'EMPLOYEE_RATE_BELOW_GROSS_CEILING');
+    assert.equal(evidence?.inputs.rateBasisPoints, '75');
+    assert.equal(evidence?.inputs.grossCeilingCents, '2100000');
   });
 
   it('applies at the exact gross ceiling', () => {
@@ -132,6 +136,10 @@ describe('calculateStatutoryDeductions — professional tax', () => {
       { ptSlabsByState: { MH: MH_SLABS } }
     );
     assert.equal(result.ptCents, 17_500);
+    const evidence = result.lines.find((line) => line.label === 'Professional tax')?.calculationEvidence;
+    assert.equal(evidence?.method, 'STATE_GROSS_SLAB_FIXED_AMOUNT');
+    assert.equal(evidence?.inputs.state, 'MH');
+    assert.equal(evidence?.inputs.regularAmountCents, '17500');
   });
 
   it('uses the higher Maharashtra slab above 10,000', () => {
