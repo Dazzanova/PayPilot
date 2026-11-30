@@ -193,9 +193,10 @@ export async function loadAuthContext(
       );
     }
 
+    const lastLoginAt = new Date();
     await tx.user.update({
       where: { id: user.id },
-      data: { lastLoginAt: new Date() },
+      data: { lastLoginAt },
     });
 
     return {
@@ -204,6 +205,11 @@ export async function loadAuthContext(
         identityIssuer: issuer,
         identitySubject: subject,
         email: user.email,
+        displayName: user.displayName,
+        username: user.username,
+        avatarKey: user.avatarKey,
+        createdAt: user.createdAt,
+        lastLoginAt,
         role: user.role,
         isActive: user.isActive,
         organizationId: user.organizationId,
@@ -214,6 +220,8 @@ export async function loadAuthContext(
         slug: user.organization.slug,
         currency: user.organization.currency,
         timezone: user.organization.timezone,
+        createdAt: user.organization.createdAt,
+        updatedAt: user.organization.updatedAt,
       },
     };
   });

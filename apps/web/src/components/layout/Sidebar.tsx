@@ -63,7 +63,7 @@ const navSections: NavSection[] = [
   },
   {
     label: 'Administration',
-    items: [{ label: 'Settings', path: '/settings', icon: ShieldCheck, allowedRoles: HR_ROLES }],
+    items: [{ label: 'Settings', path: '/settings', icon: ShieldCheck }],
   },
 ];
 

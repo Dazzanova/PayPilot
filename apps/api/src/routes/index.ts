@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { healthRouter } from './health.routes';
 import { authRouter } from './auth.routes';
+import { accountProfileRouter, organizationSettingsRouter } from '../features/accountSettings/accountSettings.routes';
 import { employeesRouter } from './employees.routes';
 import { departmentsRouter } from './departments.routes';
 import { dashboardRouter } from '../features/dashboard/dashboard.routes';
@@ -24,6 +25,8 @@ export const apiRouter = Router();
 
 apiRouter.use('/health', healthRouter);
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/profile', accountProfileRouter);
+apiRouter.use('/organization', organizationSettingsRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/employees', employeesRouter);
 apiRouter.use('/departments', departmentsRouter);

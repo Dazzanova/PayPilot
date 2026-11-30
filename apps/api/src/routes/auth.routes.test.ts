@@ -100,7 +100,7 @@ describe('Auth Routes', () => {
       getMeHandler()(req, res as Response);
 
       const userKeys = Object.keys(res.jsonData.data.user).sort();
-      assert.deepStrictEqual(userKeys, ['email', 'id', 'isActive', 'role']);
+      assert.deepStrictEqual(userKeys, ['avatarKey', 'createdAt', 'displayName', 'email', 'id', 'isActive', 'lastLoginAt', 'role', 'username']);
       assert.strictEqual(res.jsonData.data.user.identityIssuer, undefined);
       assert.strictEqual(res.jsonData.data.user.identitySubject, undefined);
       assert.strictEqual(res.jsonData.data.user.organizationId, undefined);

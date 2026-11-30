@@ -182,6 +182,9 @@ model User {
   identityIssuer  String?   @map("identity_issuer")
   identitySubject String?   @map("identity_subject")
   email           String    @unique
+  displayName     String?   @map("display_name") @db.VarChar(80)
+  username        String?   @db.VarChar(32)
+  avatarKey       String?   @map("avatar_key") @db.VarChar(32)
   role            UserRole  @default(EMPLOYEE)
   isActive        Boolean   @default(true) @map("is_active")
   lastLoginAt     DateTime? @map("last_login_at")
@@ -201,6 +204,7 @@ model User {
 
   @@unique([identityIssuer, identitySubject])
   @@unique([organizationId, id], map: "users_organization_id_id_key")
+  @@unique([organizationId, username], map: "users_organization_id_username_key")
   @@index([organizationId])
   @@map("users")
 }

@@ -7,6 +7,11 @@ export interface AuthenticatedUser {
   identityIssuer: string;
   identitySubject: string;
   email: string;
+  displayName?: string | null;
+  username?: string | null;
+  avatarKey?: string | null;
+  createdAt?: Date;
+  lastLoginAt?: Date | null;
   role: UserRole;
   isActive: boolean;
   organizationId: string;
@@ -18,6 +23,8 @@ export interface OrganizationContext {
   slug: string;
   currency: string;
   timezone: string;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export interface AuthContext {
