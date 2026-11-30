@@ -13,10 +13,16 @@ import {
   keycloak,
   SESSION_EXPIRED_EVENT,
 } from '../lib/keycloak';
+import type { AvatarKey } from '../types/accountSettings';
 
 export interface AuthUser {
   id: string;
   email: string;
+  displayName: string | null;
+  username: string | null;
+  avatarKey: AvatarKey | null;
+  createdAt: string | null;
+  lastLoginAt: string | null;
   role: string;
   isActive: boolean;
 }
@@ -27,6 +33,8 @@ export interface Organization {
   slug: string;
   currency: string;
   timezone: string;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
 interface AuthContextType {

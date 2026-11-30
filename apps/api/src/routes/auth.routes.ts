@@ -136,6 +136,11 @@ authRouter.get(
         user: {
           id: req.auth.user.id,
           email: req.auth.user.email,
+          displayName: req.auth.user.displayName ?? null,
+          username: req.auth.user.username ?? null,
+          avatarKey: req.auth.user.avatarKey ?? null,
+          createdAt: req.auth.user.createdAt?.toISOString() ?? null,
+          lastLoginAt: req.auth.user.lastLoginAt?.toISOString() ?? null,
           role: req.auth.user.role,
           isActive: req.auth.user.isActive,
         },
@@ -145,6 +150,8 @@ authRouter.get(
           slug: req.auth.organization.slug,
           currency: req.auth.organization.currency,
           timezone: req.auth.organization.timezone,
+          createdAt: req.auth.organization.createdAt?.toISOString() ?? null,
+          updatedAt: req.auth.organization.updatedAt?.toISOString() ?? null,
         },
       },
     });

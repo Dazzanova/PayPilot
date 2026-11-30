@@ -142,7 +142,7 @@ export const router = createBrowserRouter([
         path: 'settings',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <ProtectedRoute allowedRoles={HR_ROLES}><SettingsPage /></ProtectedRoute>
+            <SettingsPage />
           </Suspense>
         ),
       },
