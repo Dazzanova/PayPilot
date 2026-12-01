@@ -30,9 +30,13 @@ describe('TopNav account menu', () => {
     expect(screen.getByText('@jordan.lee')).toBeTruthy();
     expect(screen.getByText('jordan@example.com')).toBeTruthy();
     expect(within(screen.getByRole('menu', { name: 'Account menu' })).getByText('Northstar')).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'My profile' })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'Account security' })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'Organization settings' })).toBeTruthy();
+    const profileMenu = screen.getByRole('menu', { name: 'Account menu' });
+    expect(screen.getByRole('menuitem', { name: 'My profile' }).className).toContain('text-slate-600');
+    expect(screen.getByRole('menuitem', { name: 'Account security' }).className).toContain('text-slate-600');
+    expect(screen.getByRole('menuitem', { name: 'Organization settings' }).className).toContain('text-slate-600');
+    expect(screen.getByRole('menuitem', { name: 'Sign out' }).className).toContain('text-rose-800');
+    expect(within(profileMenu).getByText('ADMIN').className).toContain('text-brand-800');
+    expect(screen.getByText('Active account').className).toContain('text-emerald-800');
     expect(document.querySelector('img[src="/avatars/avatar-05.svg"]')).toBeTruthy();
   });
 
