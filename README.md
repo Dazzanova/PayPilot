@@ -597,14 +597,3 @@ PP-1001,2026-10-01,2026-10-31,INR,75000.00,12500.00,62500.00
 - Imported records never write to `payroll_runs` or `payslips`; they are validation input, not finalized payroll.
 
 The web app exposes **Payroll Imports** at `/payroll/imports` with upload, history, filters, detail, findings/records tabs, and the exception report download.
-
----
-
-## 16. Known limitations
-
-- PDF payslip generation, employer-side statutory contributions, and old-regime tax
-  planning are not implemented; payroll currently provides structured payslips
-  and CSV export, with India new-regime TDS support.
-- `/settings` is currently a read-only account and organization overview.
-- The demo seed is for local/demo environments only and refuses to run when
-  `NODE_ENV=production`.
