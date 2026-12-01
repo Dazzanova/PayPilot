@@ -16,6 +16,26 @@ A multi-tenant Human Resource Management System (HRMS) and Payroll platform foun
 
 > **Current state:** The Supabase-era runtime has been replaced with self-managed PostgreSQL and Keycloak. Authentication uses Authorization Code + PKCE S256; the API verifies Keycloak JWTs through JWKS; PostgreSQL RLS isolates tenants using transaction-local context. The employee directory, dashboard, attendance, leave, payroll imports, payroll calculations, payslips, and settings-backed statutory payroll features are connected to live APIs. The demo data and observability stack are optional local-development tooling.
 
+### Product Screenshots
+
+The following images show the main HR and employee-facing screens. They use isolated illustrative fixture data, not real employee records.
+
+| Sign in | HR dashboard |
+|---|---|
+| ![PayPilot sign-in page](docs/screenshots/login.png) | ![Organization dashboard](docs/screenshots/dashboard.png) |
+
+| Employee directory | Departments |
+|---|---|
+| ![Employee directory](docs/screenshots/employees.png) | ![Departments](docs/screenshots/departments.png) |
+
+| Attendance | Leave approvals |
+|---|---|
+| ![Attendance records](docs/screenshots/attendance.png) | ![Leave requests](docs/screenshots/leave.png) |
+
+| Payroll runs | Employee payslips |
+|---|---|
+| ![Payroll runs](docs/screenshots/payroll.png) | ![Employee payslips](docs/screenshots/my-payslips.png) |
+
 ---
 
 ## 2. Technology Stack
@@ -577,14 +597,3 @@ PP-1001,2026-10-01,2026-10-31,INR,75000.00,12500.00,62500.00
 - Imported records never write to `payroll_runs` or `payslips`; they are validation input, not finalized payroll.
 
 The web app exposes **Payroll Imports** at `/payroll/imports` with upload, history, filters, detail, findings/records tabs, and the exception report download.
-
----
-
-## 16. Known limitations
-
-- PDF payslip generation, employer-side statutory contributions, and old-regime tax
-  planning are not implemented; payroll currently provides structured payslips
-  and CSV export, with India new-regime TDS support.
-- `/settings` is currently a read-only account and organization overview.
-- The demo seed is for local/demo environments only and refuses to run when
-  `NODE_ENV=production`.
