@@ -16,6 +16,26 @@ A multi-tenant Human Resource Management System (HRMS) and Payroll platform foun
 
 > **Current state:** The Supabase-era runtime has been replaced with self-managed PostgreSQL and Keycloak. Authentication uses Authorization Code + PKCE S256; the API verifies Keycloak JWTs through JWKS; PostgreSQL RLS isolates tenants using transaction-local context. The employee directory, dashboard, attendance, leave, payroll imports, payroll calculations, payslips, and settings-backed statutory payroll features are connected to live APIs. The demo data and observability stack are optional local-development tooling.
 
+### Product Screenshots
+
+The following images show the main HR and employee-facing screens. They use isolated illustrative fixture data, not real employee records.
+
+| Sign in | HR dashboard |
+|---|---|
+| ![PayPilot sign-in page](docs/screenshots/login.png) | ![Organization dashboard](docs/screenshots/dashboard.png) |
+
+| Employee directory | Departments |
+|---|---|
+| ![Employee directory](docs/screenshots/employees.png) | ![Departments](docs/screenshots/departments.png) |
+
+| Attendance | Leave approvals |
+|---|---|
+| ![Attendance records](docs/screenshots/attendance.png) | ![Leave requests](docs/screenshots/leave.png) |
+
+| Payroll runs | Employee payslips |
+|---|---|
+| ![Payroll runs](docs/screenshots/payroll.png) | ![Employee payslips](docs/screenshots/my-payslips.png) |
+
 ---
 
 ## 2. Technology Stack
